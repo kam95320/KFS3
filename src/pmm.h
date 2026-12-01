@@ -12,6 +12,7 @@ int pmm_init(uint32_t magic, uint32_t mbi_phys);
 
 uint32_t frame_alloc(void);
 int frame_free(uint32_t phys_addr);
+int frame_is_allocated(uint32_t phys_addr);
 
 uint32_t pmm_free_count(void);
 

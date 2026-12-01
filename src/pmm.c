@@ -246,20 +246,24 @@ uint32_t frame_alloc(void)
     return 0;
 }
 
+int frame_is_allocated(uint32_t phys_addr)
+{
+    if (!initialized ||
+        phys_addr % PMM_PAGE_SIZE ||
+        phys_addr >= PMM_PHYS_LIMIT)
+        return 0;
+
+    return bit_get(allocated_bitmap, phys_addr / PMM_PAGE_SIZE);
+}
+
 int frame_free(uint32_t phys_addr)
 {
     uint32_t index;
 
-    if (!initialized ||
-        phys_addr % PMM_PAGE_SIZE ||
-        phys_addr >= PMM_PHYS_LIMIT)
+    if (!frame_is_allocated(phys_addr))
         return -1;
 
     index = phys_addr / PMM_PAGE_SIZE;
-
-    if (!bit_get(allocated_bitmap, index))
-        return -1;
-
     bit_clear(allocated_bitmap, index);
     bit_clear(used_bitmap, index);
     ++free_frames;

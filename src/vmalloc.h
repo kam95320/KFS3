@@ -15,5 +15,4 @@ void   *vmalloc(size_t size);
 int     vfree(void *ptr);
 size_t  vsize(const void *ptr);
 void   *vbrk(int32_t increment);
-
 #endif

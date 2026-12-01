@@ -47,31 +47,48 @@ static uint32_t *pte(uint32_t virt)
     return &paging_vmm_table()[(virt >> 12) & (PAGE_ENTRIES - 1u)];
 }
 
-static int release_page(uint32_t virt)
+static int empty_range(uint32_t start, uint32_t count)
 {
-    uint32_t phys;
+    for (uint32_t i = 0u; i < count; ++i)
+    {
+        uint32_t virt = start + i * PAGE_SIZE;
+        void *ptr = (void *)(uintptr_t)virt;
 
-    return vmm_get_physical(virt, &phys) == 0
-        && vmm_unmap_page(virt) == 0
-        && *pte(virt) == 0u
-        && frame_free(phys) == 0;
+        if (*pte(virt) != 0u || vsize(ptr) != 0u || vfree(ptr) == 0)
+            return 0;
+    }
+    return 1;
+}
+
+static int allocate_and_release(uint32_t start, size_t size)
+{
+    uint32_t before = pmm_free_count();
+    void *ptr = vmalloc(size);
+    uint32_t count = (size + PAGE_SIZE - 1u) / PAGE_SIZE;
+
+    return (uintptr_t)ptr == start && vsize(ptr) == size
+        && pmm_free_count() == before - count && vfree(ptr) == 0
+        && empty_range(start, count) && pmm_free_count() == before;
 }
 
 static int mapping_failure(void)
 {
-    uint32_t *entry = pte(VMALLOC_START);
+    uint32_t *entry = pte(VMALLOC_START + 2u * PAGE_SIZE);
     uint32_t before = pmm_free_count();
     void *result;
 
-    if (*entry != 0u || before == 0u)
+    if (!empty_range(VMALLOC_START, 3u) || before < 3u)
         return 0;
 
     /* VMM rejects a nonzero entry even when PAGE_PRESENT is clear. */
     *entry = PAGE_WRITABLE;
-    result = vmalloc(PAGE_SIZE);
-    int unchanged = *entry == PAGE_WRITABLE;
+    result = vmalloc(3u * PAGE_SIZE);
+    if (result != NULL || *entry != PAGE_WRITABLE
+        || !empty_range(VMALLOC_START, 2u) || pmm_free_count() != before)
+        return 0;
     *entry = 0u;
-    return result == NULL && unchanged && pmm_free_count() == before;
+    return empty_range(VMALLOC_START, 3u)
+        && allocate_and_release(VMALLOC_START, 3u * PAGE_SIZE);
 }
 
 static int virtual_exhaustion(void)
@@ -95,19 +112,19 @@ static int virtual_exhaustion(void)
         return 0;
 
     for (virt = VMALLOC_START; virt < VMALLOC_END; virt += PAGE_SIZE)
-        if (!release_page(virt))
+        if (vfree((void *)(uintptr_t)virt) != 0)
             return 0;
 
-    return pmm_free_count() == before;
+    return pmm_free_count() == before && empty_range(VMALLOC_START, pages)
+        && allocate_and_release(VMALLOC_START, VMALLOC_END - VMALLOC_START)
+        && *pte(VMALLOC_END) == end_entry;
 }
 
 static int physical_exhaustion(void)
 {
     uint32_t before = pmm_free_count();
     uint32_t count;
-    uint32_t virt;
-
-    if (before == 0u || before > PMM_FRAME_COUNT || *pte(VMALLOC_START) != 0u)
+    if (before < 3u || before > PMM_FRAME_COUNT || *pte(VMALLOC_START) != 0u)
         return 0;
 
     for (count = 0; count < before; ++count)
@@ -121,11 +138,13 @@ static int physical_exhaustion(void)
         || pmm_free_count() != 0u || *pte(VMALLOC_START) != 0u)
         return 0;
 
-    if (frame_free(reserved_frames[--count]) != 0)
-        return 0;
+    for (uint32_t i = 0u; i < 2u; ++i)
+        if (frame_free(reserved_frames[--count]) != 0)
+            return 0;
 
-    virt = (uintptr_t)vmalloc(PAGE_SIZE);
-    if (virt != VMALLOC_START || pmm_free_count() != 0u || !release_page(virt))
+    if (pmm_free_count() != 2u || vmalloc(3u * PAGE_SIZE) != NULL
+        || pmm_free_count() != 2u || !empty_range(VMALLOC_START, 3u)
+        || !allocate_and_release(VMALLOC_START, 2u * PAGE_SIZE))
         return 0;
 
     while (count != 0u)
@@ -133,6 +152,161 @@ static int physical_exhaustion(void)
             return 0;
 
     return pmm_free_count() == before;
+}
+
+static int multipage(void)
+{
+    static const size_t sizes[] = {1u, 1500u, 4096u, 4097u, 8192u, 10000u};
+    enum { BLOCKS = sizeof(sizes) / sizeof(sizes[0]) };
+    volatile uint8_t *blocks[BLOCKS];
+    uint32_t start = VMALLOC_START;
+    uint32_t before = pmm_free_count();
+    uint32_t physical[(VMALLOC_END - VMALLOC_START) / PAGE_SIZE];
+    uint32_t used = 0u;
+
+    for (uint32_t i = 0u; i < BLOCKS; ++i)
+    {
+        blocks[i] = vmalloc(sizes[i]);
+        if ((uintptr_t)blocks[i] != start || vsize((const void *)blocks[i]) != sizes[i])
+            return 0;
+
+        for (size_t offset = 0u; offset < sizes[i]; offset += PAGE_SIZE)
+        {
+            uint32_t phys;
+            size_t last = offset + PAGE_SIZE - 1u;
+
+            if (last >= sizes[i])
+                last = sizes[i] - 1u;
+            if (vmm_get_physical(start, &phys) != 0
+                || (*pte(start) & (PAGE_PRESENT | PAGE_WRITABLE))
+                    != (PAGE_PRESENT | PAGE_WRITABLE))
+                return 0;
+            for (uint32_t j = 0u; j < used; ++j)
+                if (physical[j] == phys)
+                    return 0;
+            physical[used++] = phys;
+            blocks[i][offset] = (uint8_t)(i + 1u);
+            blocks[i][last] = (uint8_t)(i + 1u);
+            start += PAGE_SIZE;
+        }
+    }
+
+    if (pmm_free_count() != before - used)
+        return 0;
+
+    /* Garder les blocs precedents actifs pendant les liberations. */
+    for (uint32_t i = BLOCKS; i-- != 0u;)
+    {
+        uint32_t count = (sizes[i] + PAGE_SIZE - 1u) / PAGE_SIZE;
+
+        for (size_t offset = 0u; offset < sizes[i]; offset += PAGE_SIZE)
+            if (blocks[i][offset] != i + 1u)
+                return 0;
+        for (size_t offset = PAGE_SIZE - 1u; offset < sizes[i]; offset += PAGE_SIZE)
+            if (blocks[i][offset] != i + 1u)
+                return 0;
+        if (blocks[i][sizes[i] - 1u] != i + 1u
+            || vfree((void *)blocks[i]) != 0
+            || !empty_range((uintptr_t)blocks[i], count))
+            return 0;
+        for (uint32_t j = used - count; j < used; ++j)
+            if (frame_is_allocated(physical[j]))
+                return 0;
+        used -= count;
+        if (pmm_free_count() != before - used)
+            return 0;
+    }
+    return 1;
+}
+
+static int noncontiguous_frames(void)
+{
+    uint32_t before = pmm_free_count();
+    uint32_t first = frame_alloc();
+    uint32_t gap = frame_alloc();
+    uint32_t last = frame_alloc();
+    uint32_t phys;
+    volatile uint8_t *ptr;
+
+    if (first == 0u || gap == 0u || last == 0u
+        || last - first <= PAGE_SIZE
+        || frame_free(first) != 0 || frame_free(last) != 0)
+        return 0;
+
+    ptr = vmalloc(PAGE_SIZE + 1u);
+    if ((uintptr_t)ptr != VMALLOC_START
+        || vmm_get_physical(VMALLOC_START, &phys) != 0 || phys != first
+        || vmm_get_physical(VMALLOC_START + PAGE_SIZE, &phys) != 0 || phys != last)
+        return 0;
+    ptr[PAGE_SIZE - 1u] = 0x5au;
+    ptr[PAGE_SIZE] = 0xa5u;
+    return ptr[PAGE_SIZE - 1u] == 0x5au && ptr[PAGE_SIZE] == 0xa5u
+        && vfree((void *)ptr) == 0 && frame_is_allocated(gap)
+        && !frame_is_allocated(first) && !frame_is_allocated(last)
+        && frame_free(gap) == 0 && pmm_free_count() == before;
+}
+
+static int invalid_pointers(void)
+{
+    uint32_t before = pmm_free_count();
+    uint32_t external = VMALLOC_START + 2u * PAGE_SIZE;
+    uint32_t phys = frame_alloc();
+    uint32_t mapped;
+    void *block;
+    const uintptr_t invalid[] = {
+        0u, VMALLOC_START - PAGE_SIZE, VMALLOC_END, VMALLOC_START + 1u,
+        VMALLOC_START + PAGE_SIZE, external
+    };
+
+    if (phys == 0u || vmm_map_page(external, phys, PAGE_WRITABLE) != 0)
+        return 0;
+    block = vmalloc(PAGE_SIZE + 1u);
+    if ((uintptr_t)block != VMALLOC_START)
+        return 0;
+    for (uint32_t i = 0u; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
+    {
+        void *ptr = (void *)invalid[i];
+
+        if (vsize(ptr) != 0u || vfree(ptr) == 0)
+            return 0;
+    }
+    return vsize(block) == PAGE_SIZE + 1u && pmm_free_count() == before - 3u
+        && allocate_and_release(external + PAGE_SIZE, 1u)
+        && vfree(block) == 0 && empty_range(VMALLOC_START, 2u)
+        && vmm_get_physical(external, &mapped) == 0 && mapped == phys
+        && vmm_unmap_page(external) == 0 && frame_free(phys) == 0
+        && empty_range(external, 1u) && pmm_free_count() == before;
+}
+
+static int fragmentation(void)
+{
+    uint32_t before = pmm_free_count();
+
+    for (uint32_t iteration = 0u; iteration < 4u; ++iteration)
+    {
+        void *first = vmalloc(1u);
+        volatile uint8_t *middle = vmalloc(1500u);
+        void *third = vmalloc(PAGE_SIZE);
+        size_t tail_size = VMALLOC_END - VMALLOC_START - 3u * PAGE_SIZE;
+        void *tail = vmalloc(tail_size);
+
+        if ((uintptr_t)first != VMALLOC_START
+            || (uintptr_t)middle != VMALLOC_START + PAGE_SIZE
+            || (uintptr_t)third != VMALLOC_START + 2u * PAGE_SIZE
+            || (uintptr_t)tail != VMALLOC_START + 3u * PAGE_SIZE)
+            return 0;
+        middle[1499] = 0x39u;
+        if (vfree(third) != 0 || vfree(first) != 0
+            || vmalloc(2u * PAGE_SIZE) != NULL
+            || pmm_free_count() != before - tail_size / PAGE_SIZE - 1u
+            || !allocate_and_release(VMALLOC_START, 1u)
+            || middle[1499] != 0x39u || vsize((const void *)middle) != 1500u
+            || vsize(tail) != tail_size || vfree((void *)middle) != 0
+            || !allocate_and_release(VMALLOC_START, 3u * PAGE_SIZE)
+            || vfree(tail) != 0 || pmm_free_count() != before)
+            return 0;
+    }
+    return empty_range(VMALLOC_START, (VMALLOC_END - VMALLOC_START) / PAGE_SIZE);
 }
 
 void vmalloc_test_run(void)
@@ -186,12 +360,18 @@ void vmalloc_test_run(void)
     }
     report("PAGE ACCESS PASS\n");
 
-    CHECK("CLEANUP", release_page(first_virt) && release_page(second_virt)
+    CHECK("CLEANUP", vfree((void *)first) == 0 && vfree((void *)second) == 0
+          && empty_range(first_virt, 2u)
           && pmm_free_count() == before);
     CHECK("ZERO SIZE", vmalloc(0u) == NULL && pmm_free_count() == before
           && *pte(VMALLOC_START) == 0u);
-    CHECK("OVERSIZE", vmalloc(PAGE_SIZE + 1u) == NULL && vmalloc(SIZE_MAX) == NULL
+    CHECK("OVERSIZE", vmalloc(VMALLOC_END - VMALLOC_START + 1u) == NULL
+          && vmalloc(SIZE_MAX) == NULL
           && pmm_free_count() == before && *pte(VMALLOC_START) == 0u);
+    CHECK("MULTIPAGE", multipage());
+    CHECK("NONCONTIGUOUS FRAMES", noncontiguous_frames());
+    CHECK("INVALID POINTERS", invalid_pointers());
+    CHECK("FRAGMENTATION", fragmentation());
     CHECK("MAPPING FAILURE", mapping_failure());
     CHECK("VIRTUAL EXHAUSTION", virtual_exhaustion());
     CHECK("PHYSICAL EXHAUSTION", physical_exhaustion());
