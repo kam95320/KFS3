@@ -4,10 +4,21 @@
 #include "paging.h"
 #include "pmm.h"
 #include "vmm.h"
+#include "heap.h"
+
+extern int heap_test_initial_page(void);
 extern int pmm_test_exhaustion(void);
+extern int heap_test_alloc(void);
+extern int heap_test_free(void);
+extern int heap_test_size_coalesce(void);
+extern int heap_test_stress(void);
 #ifdef VMM_TEST
 extern void vmm_test_run(void) __attribute__((noreturn));
 extern void vmm_test_boot_failure(void);
+#endif
+
+#ifdef HEAP_TEST
+#include "heap_test_output.h"
 #endif
 
 #define MULTIBOOT_BOOTLOADER_MAGIC 0x2BADB002u
@@ -18,6 +29,9 @@ static void kernel_halt(void)
 {
 #ifdef VMM_TEST
     vmm_test_boot_failure();
+#elif defined(HEAP_TEST)
+    heap_test_report("KERNEL TEST FAIL\n");
+    heap_test_port(0xf4, 0x11);
 #endif
     for (;;)
         __asm__ volatile ("cli; hlt" ::: "memory");
@@ -99,6 +113,41 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
         kernel_halt();
     if (vmm_test_duplicate() != 0)
         kernel_halt();
+    /* Module 5 : initialisation du heap. */
+    before = pmm_free_count();
+
+    if (heap_init() != 0)
+        kernel_halt();
+
+/* Une frame physique supplementaire utilisee. */
+    if (pmm_free_count() != before - 1u)
+        kernel_halt();
+
+    if (heap_test_initial_page() != 0)
+        kernel_halt();
+
+    if (heap_test_alloc() != 0)
+            kernel_halt();
+
+    if (heap_test_free() != 0)
+            kernel_halt();
+
+    if (heap_test_size_coalesce() != 0)
+            kernel_halt();
+
+    if (heap_test_grow() != 0)
+            kernel_halt();
+
+#ifdef HEAP_TEST
+    heap_test_report("REGRESSIONS PASS\n");
+#endif
+    if (heap_test_stress() != 0)
+        kernel_halt();
+
+#ifdef HEAP_TEST
+    heap_test_report("HEAP PASS\n");
+    heap_test_port(0xf4, 0x10);
+#endif
     kernel_halt();
 #endif
 }

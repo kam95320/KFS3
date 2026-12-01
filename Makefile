@@ -9,7 +9,10 @@ CFLAGS = -m32 -march=i386 -std=c99 -Wall -Wextra -Werror \
 	-nostdlib -nodefaultlibs -fno-pie -fno-pic \
 	-fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP
 SOURCES = src/kernel.c src/vga.c src/gdt.c src/stack.c src/paging.c src/pmm.c src/pmm_test.c\
-		  src/vmm.c src/vmm_test.c
+		  src/vmm.c src/vmm_test.c src/heap.c src/heap_test.c src/heap_alloc_test.c\
+		  src/heap_free_test.c src/heap_size_test.c src/heap_grow_test.c\
+		  src/heap_stress_test.c
+
 OBJECTS = $(BUILD)/boot.o $(SOURCES:src/%.c=$(BUILD)/%.o)
 
 ifeq ($(VMM_TEST),1)
@@ -18,7 +21,11 @@ SOURCES += src/vmm_test_runner.c
 OBJECTS += $(BUILD)/vmm_test_fault.o
 endif
 
-.PHONY: all clean fclean re run check test-vmm
+ifeq ($(HEAP_TEST),1)
+CFLAGS += -DHEAP_TEST
+endif
+
+.PHONY: all clean fclean re run check test-vmm test-heap
 all: $(ISO)
 
 $(BUILD):
@@ -52,6 +59,10 @@ check: all
 test-vmm:
 	$(MAKE) -B BUILD=$(BUILD)/vmm VMM_TEST=1 all
 	python3 tests/check_vmm.py $(BUILD)/vmm/kfs2.iso
+
+test-heap:
+	$(MAKE) BUILD=$(BUILD)/heap HEAP_TEST=1 all
+	python3 tests/check_heap.py $(BUILD)/heap/kfs2.iso
 
 clean:
 	rm -rf $(BUILD) build-lab
