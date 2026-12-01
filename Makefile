@@ -11,7 +11,7 @@ CFLAGS = -m32 -march=i386 -std=c99 -Wall -Wextra -Werror \
 SOURCES = src/kernel.c src/vga.c src/gdt.c src/stack.c src/paging.c src/pmm.c src/pmm_test.c\
 		  src/vmm.c src/vmm_test.c src/heap.c src/heap_test.c src/heap_alloc_test.c\
 		  src/heap_free_test.c src/heap_size_test.c src/heap_grow_test.c\
-		  src/heap_stress_test.c
+		  src/heap_stress_test.c src/vmalloc.c
 
 OBJECTS = $(BUILD)/boot.o $(SOURCES:src/%.c=$(BUILD)/%.o)
 
@@ -25,7 +25,12 @@ ifeq ($(HEAP_TEST),1)
 CFLAGS += -DHEAP_TEST
 endif
 
-.PHONY: all clean fclean re run check test-vmm test-heap
+ifeq ($(VMALLOC_TEST),1)
+CFLAGS += -DVMALLOC_TEST
+SOURCES += src/vmalloc_test.c
+endif
+
+.PHONY: all clean fclean re run check test-vmm test-heap test-vmalloc
 all: $(ISO)
 
 $(BUILD):
@@ -57,12 +62,16 @@ check: all
 	python3 tests/check_boot.py $(abspath $(ISO)) $(abspath $(KERNEL)) $(abspath $(BUILD)/checks)
 
 test-vmm:
-	$(MAKE) -B BUILD=$(BUILD)/vmm VMM_TEST=1 all
+	$(MAKE) -B BUILD=$(BUILD)/vmm VMM_TEST=1 HEAP_TEST=0 VMALLOC_TEST=0 all
 	python3 tests/check_vmm.py $(BUILD)/vmm/kfs2.iso
 
 test-heap:
-	$(MAKE) BUILD=$(BUILD)/heap HEAP_TEST=1 all
+	$(MAKE) BUILD=$(BUILD)/heap VMM_TEST=0 HEAP_TEST=1 VMALLOC_TEST=0 all
 	python3 tests/check_heap.py $(BUILD)/heap/kfs2.iso
+
+test-vmalloc:
+	$(MAKE) BUILD=$(BUILD)/vmalloc VMM_TEST=0 HEAP_TEST=0 VMALLOC_TEST=1 all
+	python3 tests/check_vmalloc.py $(BUILD)/vmalloc/kfs2.iso
 
 clean:
 	rm -rf $(BUILD) build-lab

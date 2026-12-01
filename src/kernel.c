@@ -21,6 +21,11 @@ extern void vmm_test_boot_failure(void);
 #include "heap_test_output.h"
 #endif
 
+#ifdef VMALLOC_TEST
+extern void vmalloc_test_run(void) __attribute__((noreturn));
+extern void vmalloc_test_boot_failure(void) __attribute__((noreturn));
+#endif
+
 #define MULTIBOOT_BOOTLOADER_MAGIC 0x2BADB002u
 
 extern void paging_enable(uint32_t directory_phys);
@@ -32,6 +37,8 @@ static void kernel_halt(void)
 #elif defined(HEAP_TEST)
     heap_test_report("KERNEL TEST FAIL\n");
     heap_test_port(0xf4, 0x11);
+#elif defined(VMALLOC_TEST)
+    vmalloc_test_boot_failure();
 #endif
     for (;;)
         __asm__ volatile ("cli; hlt" ::: "memory");
@@ -106,20 +113,23 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
     paging_enable(paging_directory_phys());
     gdt_test();
     stack_dump();
+
 #ifdef VMM_TEST
     vmm_test_run();
 #else
     if (vmm_test_basic() != 0)
         kernel_halt();
+
     if (vmm_test_duplicate() != 0)
         kernel_halt();
+
     /* Module 5 : initialisation du heap. */
     before = pmm_free_count();
 
     if (heap_init() != 0)
         kernel_halt();
 
-/* Une frame physique supplementaire utilisee. */
+    /* Une frame physique supplementaire utilisee. */
     if (pmm_free_count() != before - 1u)
         kernel_halt();
 
@@ -143,6 +153,10 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
 #endif
     if (heap_test_stress() != 0)
         kernel_halt();
+
+#ifdef VMALLOC_TEST
+    vmalloc_test_run();
+#endif
 
 #ifdef HEAP_TEST
     heap_test_report("HEAP PASS\n");
