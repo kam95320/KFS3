@@ -1,10 +1,10 @@
 #include <stdint.h>
-#include "gdt.h"
-#include "stack.h"
-#include "paging.h"
-#include "pmm.h"
-#include "vmm.h"
-#include "heap.h"
+#include "arch/i386/gdt.h"
+#include "arch/i386/stack.h"
+#include "memory/paging/paging.h"
+#include "memory/pmm/pmm.h"
+#include "memory/vmm/vmm.h"
+#include "memory/heap/heap.h"
 
 extern int heap_test_initial_page(void);
 extern int pmm_test_exhaustion(void);
@@ -18,7 +18,7 @@ extern void vmm_test_boot_failure(void);
 #endif
 
 #ifdef HEAP_TEST
-#include "heap_test_output.h"
+#include "tests/heap/heap_test_output.h"
 #endif
 
 #ifdef VMALLOC_TEST
@@ -26,11 +26,19 @@ extern void vmalloc_test_run(void) __attribute__((noreturn));
 extern void vmalloc_test_boot_failure(void) __attribute__((noreturn));
 #endif
 
+#if defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
+#include "tests/common/kernel_test_output.h"
+#endif
+
+#if defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
+extern void brk_test_run(void) __attribute__((noreturn));
+#endif
+
 #define MULTIBOOT_BOOTLOADER_MAGIC 0x2BADB002u
 
 extern void paging_enable(uint32_t directory_phys);
 
-static void kernel_halt(void)
+static void __attribute__((noreturn)) kernel_halt(void)
 {
 #ifdef VMM_TEST
     vmm_test_boot_failure();
@@ -39,6 +47,9 @@ static void kernel_halt(void)
     heap_test_port(0xf4, 0x11);
 #elif defined(VMALLOC_TEST)
     vmalloc_test_boot_failure();
+#elif defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
+    test_report("KERNEL TEST FAIL\n");
+    test_exit(0x11);
 #endif
     for (;;)
         __asm__ volatile ("cli; hlt" ::: "memory");
@@ -57,6 +68,9 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
     if (pmm_init(magic, boot_info) != 0)
         kernel_halt();
 
+#ifdef PMM_TEST
+    TEST_START("ALLOCATION");
+#endif
     /* Test d'allocation de deux frames. */
     before = pmm_free_count();
 
@@ -89,6 +103,11 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
     if (pmm_free_count() != before)
         kernel_halt();
 
+#ifdef PMM_TEST
+    TEST_PASS("ALLOCATION");
+    TEST_START("RELEASE GUARDS");
+#endif
+
     /* AJOUT 1 : refuser de liberer une frame reservee au noyau. */
     if (frame_free(0x00108000u) == 0)
         kernel_halt();
@@ -101,20 +120,33 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
     if (pmm_free_count() != before)
             kernel_halt();
 
+#ifdef PMM_TEST
+    TEST_PASS("RELEASE GUARDS");
+#endif
+
     /* CODE EXISTANT : conserver ici. */
     if (paging_prepare() != 0)
             kernel_halt();
 #ifndef VMM_TEST
+#ifdef PMM_TEST
+    TEST_START("EXHAUSTION");
+#endif
     /* Tester l'epuisement et la restitution des frames. */
     if (pmm_test_exhaustion() != 0)
         kernel_halt();
 
 #endif
+#ifdef PMM_TEST
+    TEST_PASS("EXHAUSTION");
+    test_exit(0x10);
+#endif
     paging_enable(paging_directory_phys());
     gdt_test();
     stack_dump();
 
-#ifdef VMM_TEST
+#if defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
+    brk_test_run();
+#elif defined(VMM_TEST)
     vmm_test_run();
 #else
     if (vmm_test_basic() != 0)
@@ -151,17 +183,16 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
 #ifdef HEAP_TEST
     heap_test_report("REGRESSIONS PASS\n");
 #endif
-    if (heap_test_stress() != 0)
-        kernel_halt();
-
 #ifdef VMALLOC_TEST
     vmalloc_test_run();
+#else
+    if (heap_test_stress() != 0)
+        kernel_halt();
 #endif
 
 #ifdef HEAP_TEST
     heap_test_report("HEAP PASS\n");
     heap_test_port(0xf4, 0x10);
 #endif
-    kernel_halt();
 #endif
 }

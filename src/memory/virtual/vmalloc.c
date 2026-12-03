@@ -1,8 +1,8 @@
 #include "vmalloc.h"
-#include "paging.h"
-#include "pmm.h"
-#include "vga.h"
-#include "vmm.h"
+#include "memory/paging/paging.h"
+#include "memory/pmm/pmm.h"
+#include "drivers/vga/vga.h"
+#include "memory/vmm/vmm.h"
 
 #define VMALLOC_CAPACITY (VMALLOC_END - VMALLOC_START)
 #define VMALLOC_PAGE_COUNT (VMALLOC_CAPACITY / PAGE_SIZE)

@@ -1,5 +1,26 @@
 # Refactorisation KFS2
 
+## Organisation actuelle de KFS3
+
+Les chemins des sources actives sont documentés dans [README.md](README.md).
+Le noyau est dans `src/kernel/`, le démarrage, la GDT et la pile dans
+`src/arch/i386/`, et le pilote VGA dans `src/drivers/vga/`. La mémoire
+est répartie entre `src/memory/paging/`, `src/memory/pmm/`,
+`src/memory/vmm/`, `src/memory/heap/` et `src/memory/virtual/`.
+Les tests invités sont dans `src/tests/` et les scripts hôtes dans `tests/`.
+Les fichiers `.o` et `.d` reproduisent cette organisation sous `build/`
+ou sous le répertoire de la suite.
+
+La validation de la réorganisation a donné les mêmes résultats sous QEMU i386
+avant et après le déplacement, avec sept suites et 111 scénarios réussis.
+Les sept binaires ELF comparés après retrait des symboles sont identiques.
+Une modification temporaire de `src/memory/pmm/pmm.h` a recompilé les douze
+objets dépendants de la construction normale, puis relancé la liaison.
+
+Les sections suivantes décrivent la refactorisation historique de KFS2.
+Les arbres anciens et les références d’archive y datent de cette étape.
+`Makefile.avant-build-lab` conserve les chemins de la construction historique.
+
 ## Retour arriere
 
 Le repertoire .git present est vide : aucun depot Git exploitable. Avant les
@@ -44,9 +65,9 @@ build/{boot.o,kernel.o,vga.o,gdt.o,stack.o,*.d,kernel.elf,kfs2.iso,iso/,checks*/
 
 | Categorie | Fonctions / symboles de code initiaux | Destination |
 |---|---|---|
-| Obligatoire KFS2 | gdt_install ; stack_dump | boot.asm ; stack.c |
-| Demarrage et support obligatoire | _start ; vga_put_char_color, vga_put_text_color, vga_put_hex_color, vga_print_hex_color, vga_clear ; kernel_main | boot.asm ; vga.c ; kernel.c |
-| Diagnostic evaluation | gdt_test | gdt.c |
+| Obligatoire KFS2 | gdt_install ; stack_dump | `src/arch/i386/boot.asm` et `src/arch/i386/stack.c` |
+| Demarrage et support obligatoire | _start ; vga_put_char_color, vga_put_text_color, vga_put_hex_color, vga_print_hex_color, vga_clear ; kernel_main | `src/arch/i386/boot.asm`, `src/drivers/vga/vga.c` et `src/kernel/kernel.c` |
+| Diagnostic evaluation | gdt_test | `src/arch/i386/gdt.c` |
 | Preparation KFS3 | paging_prepare, paging_enable ; alloc_page ; idt_set_gate, idt_prepare ; outb, pic_write, pic_prepare ; timer_handler, breakpoint_handler, page_fault_repair, page_fault_handler ; page_fault_entry, breakpoint_entry, timer_entry ; allocation_test ; heap_init, heap_split, kmalloc, heap_merge, kfree, heap_test | archive/kfs3/src/ : sources completes initiales |
 | Experimental sans consommateur actuel | collecte mmap integree a kernel_main, memory_regions, memory_region_count | archive/kfs3/src/kernel.c |
 
@@ -83,7 +104,8 @@ le stack dump. Comme avant, le stack dump efface le diagnostic GDT de l'ecran.
 
 ## Construction et fichiers modifies
 
-Modifies : Makefile, boot/grub/grub.cfg, src/kernel.c, src/boot.asm.
+Modifies a cette etape : Makefile, boot/grub/grub.cfg, `src/kernel/kernel.c`
+et `src/arch/i386/boot.asm` (chemins actuels).
 Ajoutes : six fichiers vga/gdt/stack, tests/check_boot.py, REPORT.md,
 archive/kfs3/. linker.ld reste identique.
 

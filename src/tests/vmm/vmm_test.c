@@ -1,7 +1,7 @@
 
-#include "vmm.h"
-#include "pmm.h"
-#include "paging.h"
+#include "memory/vmm/vmm.h"
+#include "memory/pmm/pmm.h"
+#include "memory/paging/paging.h"
 
 #include <stdint.h>
 

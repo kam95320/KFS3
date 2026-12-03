@@ -12,7 +12,7 @@ int heap_is_ready(void);
 void *kmalloc(size_t size);
 size_t ksize(const void *ptr);
 int kfree(void *ptr);
-size_t ksize(const void *ptr);
+void *kbrk(int32_t increment);
 int heap_test_free(void);
 int heap_test_grow(void);
 #endif

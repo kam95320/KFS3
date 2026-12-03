@@ -1,7 +1,7 @@
 #include <stdint.h>
-#include "paging.h"
-#include "pmm.h"
-#include "vmm.h"
+#include "memory/paging/paging.h"
+#include "memory/pmm/pmm.h"
+#include "memory/vmm/vmm.h"
 
 #define CR0_WP (1u << 16)
 #define PF_PRESENT 1u

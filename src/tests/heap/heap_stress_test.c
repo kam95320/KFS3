@@ -1,8 +1,8 @@
-#include "heap.h"
+#include "memory/heap/heap.h"
 #include "heap_test_output.h"
-#include "paging.h"
-#include "pmm.h"
-#include "vmm.h"
+#include "memory/paging/paging.h"
+#include "memory/pmm/pmm.h"
+#include "memory/vmm/vmm.h"
 
 #define STRESS_BLOCK_SIZE 1024u
 #define STRESS_MAX_ALLOCATIONS ((HEAP_END - HEAP_START) / STRESS_BLOCK_SIZE)

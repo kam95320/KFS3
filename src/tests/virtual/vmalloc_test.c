@@ -1,8 +1,8 @@
-#include "vmalloc.h"
-#include "heap.h"
-#include "paging.h"
-#include "pmm.h"
-#include "vmm.h"
+#include "memory/virtual/vmalloc.h"
+#include "memory/heap/heap.h"
+#include "memory/paging/paging.h"
+#include "memory/pmm/pmm.h"
+#include "memory/vmm/vmm.h"
 
 static uint32_t reserved_frames[PMM_FRAME_COUNT];
 

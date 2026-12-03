@@ -1,5 +1,5 @@
 #include "gdt.h"
-#include "vga.h"
+#include "drivers/vga/vga.h"
 
 void gdt_test(void)
 {

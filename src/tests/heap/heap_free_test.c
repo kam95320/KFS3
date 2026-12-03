@@ -1,6 +1,6 @@
 
-#include "heap.h"
-#include "pmm.h"
+#include "memory/heap/heap.h"
+#include "memory/pmm/pmm.h"
 
 #include <stdint.h>
 

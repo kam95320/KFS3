@@ -1,6 +1,6 @@
-#include "heap.h"
-#include "paging.h"
-#include "vmm.h"
+#include "memory/heap/heap.h"
+#include "memory/paging/paging.h"
+#include "memory/vmm/vmm.h"
 
 #include <stdint.h>
 

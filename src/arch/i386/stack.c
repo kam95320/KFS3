@@ -1,5 +1,5 @@
 #include "stack.h"
-#include "vga.h"
+#include "drivers/vga/vga.h"
 
 /* Symboles de la reservation assembleur de 16 Kio. */
 extern unsigned char stack_bottom;

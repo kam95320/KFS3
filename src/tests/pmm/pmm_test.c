@@ -1,7 +1,7 @@
 
 
 #include <stdint.h>
-#include "pmm.h"
+#include "memory/pmm/pmm.h"
 
 /* Conserver les adresses physiques des frames allouees. */
 static uint32_t frames[PMM_FRAME_COUNT];

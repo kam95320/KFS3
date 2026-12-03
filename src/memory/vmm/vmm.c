@@ -1,6 +1,6 @@
 
 #include "vmm.h"
-#include "paging.h"
+#include "memory/paging/paging.h"
 
 #include <stdint.h>
 
