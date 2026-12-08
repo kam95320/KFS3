@@ -1,0 +1,89 @@
+make BUILD=build/robust SUITE=robust all
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/robust/arch/i386/interrupts
+nasm -f elf32 src/arch/i386/interrupts/entry.asm -o build/robust/arch/i386/interrupts/entry.o
+mkdir -p build/robust/arch/i386
+nasm -f elf32 src/arch/i386/boot.asm -o build/robust/arch/i386/boot.o
+mkdir -p build/robust/arch/i386/interrupts
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/arch/i386/interrupts/idt.c -o build/robust/arch/i386/interrupts/idt.o
+mkdir -p build/robust/kernel/panic
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/kernel/panic/panic.c -o build/robust/kernel/panic/panic.o
+mkdir -p build/robust/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/kernel/demo.c -o build/robust/kernel/demo.o
+mkdir -p build/robust/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/kernel/kernel.c -o build/robust/kernel/kernel.o
+mkdir -p build/robust/drivers/vga
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/drivers/vga/vga.c -o build/robust/drivers/vga/vga.o
+mkdir -p build/robust/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/arch/i386/gdt.c -o build/robust/arch/i386/gdt.o
+mkdir -p build/robust/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/arch/i386/stack.c -o build/robust/arch/i386/stack.o
+mkdir -p build/robust/memory/paging
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/memory/paging/paging.c -o build/robust/memory/paging/paging.o
+mkdir -p build/robust/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/memory/pmm/pmm.c -o build/robust/memory/pmm/pmm.o
+mkdir -p build/robust/tests/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/pmm/pmm_test.c -o build/robust/tests/pmm/pmm_test.o
+mkdir -p build/robust/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/memory/vmm/vmm.c -o build/robust/memory/vmm/vmm.o
+mkdir -p build/robust/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/memory/user/user_memory.c -o build/robust/memory/user/user_memory.o
+mkdir -p build/robust/tests/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/vmm/vmm_test.c -o build/robust/tests/vmm/vmm_test.o
+mkdir -p build/robust/memory/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/memory/heap/heap.c -o build/robust/memory/heap/heap.o
+mkdir -p build/robust/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/heap/heap_test.c -o build/robust/tests/heap/heap_test.o
+mkdir -p build/robust/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/heap/heap_alloc_test.c -o build/robust/tests/heap/heap_alloc_test.o
+mkdir -p build/robust/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/heap/heap_free_test.c -o build/robust/tests/heap/heap_free_test.o
+mkdir -p build/robust/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/heap/heap_size_test.c -o build/robust/tests/heap/heap_size_test.o
+mkdir -p build/robust/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/heap/heap_grow_test.c -o build/robust/tests/heap/heap_grow_test.o
+mkdir -p build/robust/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/heap/heap_stress_test.c -o build/robust/tests/heap/heap_stress_test.o
+mkdir -p build/robust/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/memory/virtual/vmalloc.c -o build/robust/memory/virtual/vmalloc.o
+mkdir -p build/robust/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/memory/virtual/vbrk.c -o build/robust/memory/virtual/vbrk.o
+mkdir -p build/robust/tests/final
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DROBUST_TEST -c src/tests/final/robust.c -o build/robust/tests/final/robust.o
+ld --gc-sections -m elf_i386 -T linker.ld -o build/robust/kernel.elf build/robust/arch/i386/interrupts/entry.o build/robust/arch/i386/boot.o build/robust/arch/i386/interrupts/idt.o build/robust/kernel/panic/panic.o build/robust/kernel/demo.o build/robust/kernel/kernel.o build/robust/drivers/vga/vga.o build/robust/arch/i386/gdt.o build/robust/arch/i386/stack.o build/robust/memory/paging/paging.o build/robust/memory/pmm/pmm.o build/robust/tests/pmm/pmm_test.o build/robust/memory/vmm/vmm.o build/robust/memory/user/user_memory.o build/robust/tests/vmm/vmm_test.o build/robust/memory/heap/heap.o build/robust/tests/heap/heap_test.o build/robust/tests/heap/heap_alloc_test.o build/robust/tests/heap/heap_free_test.o build/robust/tests/heap/heap_size_test.o build/robust/tests/heap/heap_grow_test.o build/robust/tests/heap/heap_stress_test.o build/robust/memory/virtual/vmalloc.o build/robust/memory/virtual/vbrk.o build/robust/tests/final/robust.o
+test "$(wc -c < build/robust/kernel.elf)" -lt 10000000
+mkdir -p build/robust/iso/boot/grub
+cp build/robust/kernel.elf build/robust/iso/boot/kernel.elf
+cp boot/grub/grub.cfg build/robust/iso/boot/grub/grub.cfg
+grub-mkrescue -o build/robust/kfs2.iso build/robust/iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/robust/kfs2.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.IOl2O9'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/robust/iso'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2599 sectors
+Written to medium : 2599 sectors at LBA 0
+Writing to 'stdio:build/robust/kfs2.iso' completed successfully.
+
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+PYTHONDONTWRITEBYTECODE=1 python3 tests/check_robust.py build/robust/kfs2.iso
+ROBUST — QEMU 3M
+GLOBAL PERMISSIONS START
+GLOBAL PERMISSIONS PASS
+PHYSICAL RUN START
+PHYSICAL RUN PASS
+MIXED ALLOCATORS START
+MIXED ALLOCATORS PASS
+ROBUST — QEMU 10M
+GLOBAL PERMISSIONS START
+GLOBAL PERMISSIONS PASS
+PHYSICAL RUN START
+PHYSICAL RUN PASS
+MIXED ALLOCATORS START
+MIXED ALLOCATORS PASS

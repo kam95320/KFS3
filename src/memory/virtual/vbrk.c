@@ -1,3 +1,4 @@
+#include "kernel/panic/panic.h"
 #include "vmalloc.h"
 #include "memory/paging/paging.h"
 #include "memory/pmm/pmm.h"
@@ -14,8 +15,7 @@ static void vbrk_halt(const char *message)
 {
     vga_put_text_color(message, 0u, VGA_LIGHT_RED);
 
-    for (;;)
-        __asm__ volatile ("cli; hlt" ::: "memory");
+    kernel_panic(message);
 }
 
 
@@ -45,9 +45,10 @@ static void release_page(uint32_t virt)
     check_mapping(virt);
     if (vmm_unmap_page(virt) != 0)
         vbrk_halt("VBRK: unmap failed");
-    if (frame_free(*owned_frame(virt)) != 0)
-        vbrk_halt("VBRK: frame release failed");
+    uint32_t phys = *owned_frame(virt);
     *owned_frame(virt) = 0u;
+    if (frame_free(phys) != 0)
+        vbrk_halt("VBRK: frame release failed");
 }
 
 static int vbrk_grow(uint32_t new_break)
@@ -141,4 +142,12 @@ void *vbrk(int32_t increment)
     virtual_break = new_break;
 
     return (void *)(uintptr_t)old_break;
+}
+
+int vbrk_owns_frame(uint32_t phys)
+{
+    for (unsigned i = 0u; i < (VBRK_END - VBRK_START) / PAGE_SIZE; ++i)
+        if (phys != 0u && owned_frames[i] == phys)
+            return 1;
+    return 0;
 }

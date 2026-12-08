@@ -1,5 +1,10 @@
 
 #include "pmm.h"
+#include "kernel/panic/panic.h"
+#include "memory/vmm/vmm.h"
+#include "memory/heap/heap.h"
+#include "memory/virtual/vmalloc.h"
+#include "memory/user/user_memory.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -14,6 +19,8 @@ extern char __kernel_end[];
 static uint8_t used_bitmap[BITMAP_SIZE];
 static uint8_t allocated_bitmap[BITMAP_SIZE];
 
+/* Exact byte count at a run head, UINT32_MAX at continuation frames. */
+static uint32_t run_sizes[PMM_FRAME_COUNT];
 static uint32_t free_frames;
 static int initialized;
 
@@ -120,7 +127,10 @@ int pmm_init(uint32_t magic, uint32_t mbi_phys)
     uint32_t i;
     uint32_t pass;
 
-    initialized = 0;
+    if (initialized)
+        return -1;
+    if (!mbi_phys)
+        return -1;
     free_frames = 0;
 
     if (magic != MULTIBOOT_MAGIC)
@@ -220,30 +230,44 @@ int pmm_init(uint32_t magic, uint32_t mbi_phys)
     mark_reserved(0u, 0x00100000u);
     mark_reserved(0x00100000u, kernel_end);
 
+    mark_reserved(mbi_phys, mbi_phys + 52u);
+    mark_reserved(mmap_addr, mmap_addr + mmap_length);
+    /* boot_option and the Ring 3 launcher read at most 256 bytes. */
+    if (flags & (1u << 2))
+    {
+        uint32_t cmd = read32(mbi + 16u);
+        if (cmd && cmd <= IDENTITY_LIMIT - 256u)
+            mark_reserved(cmd, cmd + 256u);
+    }
+
     initialized = 1;
     return 0;
 }
 
+uint32_t frame_first_free(void)
+{
+    if (initialized)
+        for (unsigned i = 0; i < PMM_FRAME_COUNT; ++i)
+            if (!bit_get(used_bitmap, i))
+                return i * PMM_PAGE_SIZE;
+    return 0u;
+}
+
 uint32_t frame_alloc(void)
 {
-    uint32_t i;
-
-    if (!initialized)
-        return 0;
-
-    for (i = 0; i < PMM_FRAME_COUNT; ++i)
+    uint32_t first = frame_first_free();
+    if (!first)
+        return 0u;
+    for (unsigned i = first / PMM_PAGE_SIZE; i < PMM_FRAME_COUNT; ++i)
     {
-        if (!bit_get(used_bitmap, i))
-        {
-            bit_set(used_bitmap, i);
-            bit_set(allocated_bitmap, i);
-            --free_frames;
-
-            return i * PMM_PAGE_SIZE;
-        }
+        if (bit_get(used_bitmap, i) || vmm_find_dynamic_alias(i * PMM_PAGE_SIZE, 0u))
+            continue;
+        bit_set(used_bitmap, i);
+        bit_set(allocated_bitmap, i);
+        --free_frames;
+        return i * PMM_PAGE_SIZE;
     }
-
-    return 0;
+    return 0u;
 }
 
 int frame_is_allocated(uint32_t phys_addr)
@@ -253,14 +277,18 @@ int frame_is_allocated(uint32_t phys_addr)
         phys_addr >= PMM_PHYS_LIMIT)
         return 0;
 
-    return bit_get(allocated_bitmap, phys_addr / PMM_PAGE_SIZE);
+    return bit_get(allocated_bitmap, phys_addr / PMM_PAGE_SIZE) &&
+           bit_get(used_bitmap, phys_addr / PMM_PAGE_SIZE);
 }
 
 int frame_free(uint32_t phys_addr)
 {
     uint32_t index;
 
-    if (!frame_is_allocated(phys_addr))
+    if (!frame_is_allocated(phys_addr) || run_sizes[phys_addr / PMM_PAGE_SIZE] ||
+        user_owns_frame(phys_addr) ||
+        heap_owns_frame(phys_addr) || vmalloc_owns_frame(phys_addr) ||
+        vbrk_owns_frame(phys_addr) || vmm_find_dynamic_alias(phys_addr, 0u))
         return -1;
 
     index = phys_addr / PMM_PAGE_SIZE;
@@ -276,3 +304,69 @@ uint32_t pmm_free_count(void)
     return initialized ? free_frames : 0u;
 }
 
+
+/* A run is committed only after all of its frames have been found. */
+uint32_t phys_alloc(uint32_t bytes)
+{
+    if (!initialized || !bytes || bytes > PMM_PHYS_LIMIT)
+        return 0u;
+    uint32_t needed = (bytes + PMM_PAGE_SIZE - 1u) / PMM_PAGE_SIZE;
+    uint32_t consecutive = 0u;
+    for (uint32_t i = 0u; i < PMM_FRAME_COUNT; ++i)
+    {
+        if (bit_get(used_bitmap, i) || vmm_find_dynamic_alias(i * PMM_PAGE_SIZE, 0u))
+        {
+            consecutive = 0u;
+            continue;
+        }
+        if (++consecutive < needed)
+            continue;
+        uint32_t first = i + 1u - needed;
+        for (uint32_t j = first; j <= i; ++j)
+        {
+            bit_set(used_bitmap, j);
+            bit_set(allocated_bitmap, j);
+            run_sizes[j] = j == first ? bytes : UINT32_MAX;
+        }
+        free_frames -= needed;
+        return first * PMM_PAGE_SIZE;
+    }
+    return 0u;
+}
+
+uint32_t phys_size(uint32_t base)
+{
+    if (!frame_is_allocated(base))
+        return 0u;
+    uint32_t size = run_sizes[base / PMM_PAGE_SIZE];
+    return size == UINT32_MAX ? 0u : size;
+}
+
+int phys_free(uint32_t base)
+{
+    uint32_t bytes = phys_size(base);
+    if (!bytes)
+        return -1;
+    if (bytes > PMM_PHYS_LIMIT - base)
+        kernel_panic("PMM: invalid physical allocation size");
+    uint32_t first = base / PMM_PAGE_SIZE;
+    uint32_t end = first + (bytes + PMM_PAGE_SIZE - 1u) / PMM_PAGE_SIZE;
+    for (uint32_t i = first; i < end; ++i)
+    {
+        if (!frame_is_allocated(i * PMM_PAGE_SIZE) ||
+            (i != first && run_sizes[i] != UINT32_MAX))
+            kernel_panic("PMM: invalid physical allocation");
+        if (vmm_find_dynamic_alias(i * PMM_PAGE_SIZE, 0u))
+            return -1;
+    }
+    if (end < PMM_FRAME_COUNT && run_sizes[end] == UINT32_MAX)
+        kernel_panic("PMM: truncated physical allocation");
+    for (uint32_t i = first; i < end; ++i)
+    {
+        run_sizes[i] = 0u;
+        bit_clear(allocated_bitmap, i);
+        bit_clear(used_bitmap, i);
+    }
+    free_frames += end - first;
+    return 0;
+}

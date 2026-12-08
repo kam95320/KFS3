@@ -53,3 +53,7 @@ finally:
  except subprocess.TimeoutExpired:
   p.kill()
   p.wait(timeout=5)
+ # QEMU writes a terminal transcript. Keep its commands, registers and escapes
+ # while storing lines canonically, including the final monitor prompt.
+ monitor = out / 'monitor.txt'
+ monitor.write_text(''.join(line.rstrip() + '\n' for line in monitor.read_text().splitlines()))

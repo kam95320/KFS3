@@ -1,0 +1,5 @@
+grub-file --is-x86-multiboot build/kernel.elf
+test -z "$(nm -u build/kernel.elf)"
+test "$(wc -c < build/kfs2.iso)" -lt 10000000
+PYTHONDONTWRITEBYTECODE=1 python3 tests/check_boot.py /home/kahoumou/KFS/KFS3/build/kfs2.iso /home/kahoumou/KFS/KFS3/build/kernel.elf /home/kahoumou/KFS/KFS3/build/checks
+PASS /home/kahoumou/KFS/KFS3/build/kfs2.iso GDTR, segments, 7 descriptors, 5 stack pairs 0x10cfa0

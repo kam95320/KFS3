@@ -1,0 +1,247 @@
+make BUILD=build/kbrk SUITE=kbrk VMM_TEST=0 HEAP_TEST=0 VMALLOC_TEST=0 all
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/kbrk/arch/i386/interrupts
+nasm -f elf32 src/arch/i386/interrupts/entry.asm -o build/kbrk/arch/i386/interrupts/entry.o
+mkdir -p build/kbrk/arch/i386
+nasm -f elf32 src/arch/i386/boot.asm -o build/kbrk/arch/i386/boot.o
+mkdir -p build/kbrk/arch/i386/interrupts
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/arch/i386/interrupts/idt.c -o build/kbrk/arch/i386/interrupts/idt.o
+mkdir -p build/kbrk/kernel/panic
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/kernel/panic/panic.c -o build/kbrk/kernel/panic/panic.o
+mkdir -p build/kbrk/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/kernel/demo.c -o build/kbrk/kernel/demo.o
+mkdir -p build/kbrk/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/kernel/kernel.c -o build/kbrk/kernel/kernel.o
+mkdir -p build/kbrk/drivers/vga
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/drivers/vga/vga.c -o build/kbrk/drivers/vga/vga.o
+mkdir -p build/kbrk/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/arch/i386/gdt.c -o build/kbrk/arch/i386/gdt.o
+mkdir -p build/kbrk/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/arch/i386/stack.c -o build/kbrk/arch/i386/stack.o
+mkdir -p build/kbrk/memory/paging
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/memory/paging/paging.c -o build/kbrk/memory/paging/paging.o
+mkdir -p build/kbrk/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/memory/pmm/pmm.c -o build/kbrk/memory/pmm/pmm.o
+mkdir -p build/kbrk/tests/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/pmm/pmm_test.c -o build/kbrk/tests/pmm/pmm_test.o
+mkdir -p build/kbrk/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/memory/vmm/vmm.c -o build/kbrk/memory/vmm/vmm.o
+mkdir -p build/kbrk/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/memory/user/user_memory.c -o build/kbrk/memory/user/user_memory.o
+mkdir -p build/kbrk/tests/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/vmm/vmm_test.c -o build/kbrk/tests/vmm/vmm_test.o
+mkdir -p build/kbrk/memory/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/memory/heap/heap.c -o build/kbrk/memory/heap/heap.o
+mkdir -p build/kbrk/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_test.c -o build/kbrk/tests/heap/heap_test.o
+mkdir -p build/kbrk/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_alloc_test.c -o build/kbrk/tests/heap/heap_alloc_test.o
+mkdir -p build/kbrk/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_free_test.c -o build/kbrk/tests/heap/heap_free_test.o
+mkdir -p build/kbrk/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_size_test.c -o build/kbrk/tests/heap/heap_size_test.o
+mkdir -p build/kbrk/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_grow_test.c -o build/kbrk/tests/heap/heap_grow_test.o
+mkdir -p build/kbrk/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_stress_test.c -o build/kbrk/tests/heap/heap_stress_test.o
+mkdir -p build/kbrk/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/memory/virtual/vmalloc.c -o build/kbrk/memory/virtual/vmalloc.o
+mkdir -p build/kbrk/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/memory/virtual/vbrk.c -o build/kbrk/memory/virtual/vbrk.o
+mkdir -p build/kbrk/tests/brk
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_TEST -ffunction-sections -fdata-sections -c src/tests/brk/brk_test.c -o build/kbrk/tests/brk/brk_test.o
+ld --gc-sections -m elf_i386 -T linker.ld -o build/kbrk/kernel.elf build/kbrk/arch/i386/interrupts/entry.o build/kbrk/arch/i386/boot.o build/kbrk/arch/i386/interrupts/idt.o build/kbrk/kernel/panic/panic.o build/kbrk/kernel/demo.o build/kbrk/kernel/kernel.o build/kbrk/drivers/vga/vga.o build/kbrk/arch/i386/gdt.o build/kbrk/arch/i386/stack.o build/kbrk/memory/paging/paging.o build/kbrk/memory/pmm/pmm.o build/kbrk/tests/pmm/pmm_test.o build/kbrk/memory/vmm/vmm.o build/kbrk/memory/user/user_memory.o build/kbrk/tests/vmm/vmm_test.o build/kbrk/memory/heap/heap.o build/kbrk/tests/heap/heap_test.o build/kbrk/tests/heap/heap_alloc_test.o build/kbrk/tests/heap/heap_free_test.o build/kbrk/tests/heap/heap_size_test.o build/kbrk/tests/heap/heap_grow_test.o build/kbrk/tests/heap/heap_stress_test.o build/kbrk/memory/virtual/vmalloc.o build/kbrk/memory/virtual/vbrk.o build/kbrk/tests/brk/brk_test.o
+test "$(wc -c < build/kbrk/kernel.elf)" -lt 10000000
+mkdir -p build/kbrk/iso/boot/grub
+cp build/kbrk/kernel.elf build/kbrk/iso/boot/kernel.elf
+cp boot/grub/grub.cfg build/kbrk/iso/boot/grub/grub.cfg
+grub-mkrescue -o build/kbrk/kfs2.iso build/kbrk/iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/kbrk/kfs2.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.eN4YEu'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/kbrk/iso'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2599 sectors
+Written to medium : 2599 sectors at LBA 0
+Writing to 'stdio:build/kbrk/kfs2.iso' completed successfully.
+
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+make BUILD=build/kbrk-fatal SUITE=kbrk-fatal VMM_TEST=0 HEAP_TEST=0 VMALLOC_TEST=0 all
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/kbrk-fatal/arch/i386/interrupts
+nasm -f elf32 src/arch/i386/interrupts/entry.asm -o build/kbrk-fatal/arch/i386/interrupts/entry.o
+mkdir -p build/kbrk-fatal/arch/i386
+nasm -f elf32 src/arch/i386/boot.asm -o build/kbrk-fatal/arch/i386/boot.o
+mkdir -p build/kbrk-fatal/arch/i386/interrupts
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/arch/i386/interrupts/idt.c -o build/kbrk-fatal/arch/i386/interrupts/idt.o
+mkdir -p build/kbrk-fatal/kernel/panic
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/kernel/panic/panic.c -o build/kbrk-fatal/kernel/panic/panic.o
+mkdir -p build/kbrk-fatal/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/kernel/demo.c -o build/kbrk-fatal/kernel/demo.o
+mkdir -p build/kbrk-fatal/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/kernel/kernel.c -o build/kbrk-fatal/kernel/kernel.o
+mkdir -p build/kbrk-fatal/drivers/vga
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/drivers/vga/vga.c -o build/kbrk-fatal/drivers/vga/vga.o
+mkdir -p build/kbrk-fatal/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/arch/i386/gdt.c -o build/kbrk-fatal/arch/i386/gdt.o
+mkdir -p build/kbrk-fatal/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/arch/i386/stack.c -o build/kbrk-fatal/arch/i386/stack.o
+mkdir -p build/kbrk-fatal/memory/paging
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/memory/paging/paging.c -o build/kbrk-fatal/memory/paging/paging.o
+mkdir -p build/kbrk-fatal/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/memory/pmm/pmm.c -o build/kbrk-fatal/memory/pmm/pmm.o
+mkdir -p build/kbrk-fatal/tests/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/pmm/pmm_test.c -o build/kbrk-fatal/tests/pmm/pmm_test.o
+mkdir -p build/kbrk-fatal/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/memory/vmm/vmm.c -o build/kbrk-fatal/memory/vmm/vmm.o
+mkdir -p build/kbrk-fatal/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/memory/user/user_memory.c -o build/kbrk-fatal/memory/user/user_memory.o
+mkdir -p build/kbrk-fatal/tests/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/vmm/vmm_test.c -o build/kbrk-fatal/tests/vmm/vmm_test.o
+mkdir -p build/kbrk-fatal/memory/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/memory/heap/heap.c -o build/kbrk-fatal/memory/heap/heap.o
+mkdir -p build/kbrk-fatal/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_test.c -o build/kbrk-fatal/tests/heap/heap_test.o
+mkdir -p build/kbrk-fatal/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_alloc_test.c -o build/kbrk-fatal/tests/heap/heap_alloc_test.o
+mkdir -p build/kbrk-fatal/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_free_test.c -o build/kbrk-fatal/tests/heap/heap_free_test.o
+mkdir -p build/kbrk-fatal/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_size_test.c -o build/kbrk-fatal/tests/heap/heap_size_test.o
+mkdir -p build/kbrk-fatal/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_grow_test.c -o build/kbrk-fatal/tests/heap/heap_grow_test.o
+mkdir -p build/kbrk-fatal/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_stress_test.c -o build/kbrk-fatal/tests/heap/heap_stress_test.o
+mkdir -p build/kbrk-fatal/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/memory/virtual/vmalloc.c -o build/kbrk-fatal/memory/virtual/vmalloc.o
+mkdir -p build/kbrk-fatal/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/memory/virtual/vbrk.c -o build/kbrk-fatal/memory/virtual/vbrk.o
+mkdir -p build/kbrk-fatal/tests/brk
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DKBRK_FATAL_TEST -ffunction-sections -fdata-sections -c src/tests/brk/brk_fatal_test.c -o build/kbrk-fatal/tests/brk/brk_fatal_test.o
+ld --gc-sections -m elf_i386 -T linker.ld -o build/kbrk-fatal/kernel.elf build/kbrk-fatal/arch/i386/interrupts/entry.o build/kbrk-fatal/arch/i386/boot.o build/kbrk-fatal/arch/i386/interrupts/idt.o build/kbrk-fatal/kernel/panic/panic.o build/kbrk-fatal/kernel/demo.o build/kbrk-fatal/kernel/kernel.o build/kbrk-fatal/drivers/vga/vga.o build/kbrk-fatal/arch/i386/gdt.o build/kbrk-fatal/arch/i386/stack.o build/kbrk-fatal/memory/paging/paging.o build/kbrk-fatal/memory/pmm/pmm.o build/kbrk-fatal/tests/pmm/pmm_test.o build/kbrk-fatal/memory/vmm/vmm.o build/kbrk-fatal/memory/user/user_memory.o build/kbrk-fatal/tests/vmm/vmm_test.o build/kbrk-fatal/memory/heap/heap.o build/kbrk-fatal/tests/heap/heap_test.o build/kbrk-fatal/tests/heap/heap_alloc_test.o build/kbrk-fatal/tests/heap/heap_free_test.o build/kbrk-fatal/tests/heap/heap_size_test.o build/kbrk-fatal/tests/heap/heap_grow_test.o build/kbrk-fatal/tests/heap/heap_stress_test.o build/kbrk-fatal/memory/virtual/vmalloc.o build/kbrk-fatal/memory/virtual/vbrk.o build/kbrk-fatal/tests/brk/brk_fatal_test.o
+test "$(wc -c < build/kbrk-fatal/kernel.elf)" -lt 10000000
+mkdir -p build/kbrk-fatal/iso/boot/grub
+cp build/kbrk-fatal/kernel.elf build/kbrk-fatal/iso/boot/kernel.elf
+cp boot/grub/grub.cfg build/kbrk-fatal/iso/boot/grub/grub.cfg
+grub-mkrescue -o build/kbrk-fatal/kfs2.iso build/kbrk-fatal/iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/kbrk-fatal/kfs2.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.Uf3nq4'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/kbrk-fatal/iso'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2593 sectors
+Written to medium : 2593 sectors at LBA 0
+Writing to 'stdio:build/kbrk-fatal/kfs2.iso' completed successfully.
+
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+PYTHONDONTWRITEBYTECODE=1 python3 tests/check_memory.py kbrk build/kbrk/kfs2.iso build/kbrk-fatal/kfs2.iso
+KBRK — QEMU 10M
+BEFORE INIT START
+BEFORE INIT PASS
+INITIAL BREAK START
+INITIAL BREAK PASS
+FREE TAIL START
+FREE TAIL PASS
+OCCUPIED TAIL START
+OCCUPIED TAIL PASS
+INVALID INCREMENTS START
+INVALID INCREMENTS PASS
+OCCUPIED SHRINK START
+OCCUPIED SHRINK PASS
+ROLLBACK PRESERVATION START
+MAPPING ROLLBACK START
+MAPPING ROLLBACK PASS
+PHYSICAL ROLLBACK START
+PHYSICAL EXHAUSTION START
+PHYSICAL EXHAUSTION PASS
+PHYSICAL ROLLBACK PASS
+ROLLBACK PRESERVATION PASS
+HEAP END START
+HEAP END PASS
+SHRINK TO FIRST PAGE START
+SHRINK TO FIRST PAGE PASS
+PARTIAL SHRINK START
+PARTIAL SHRINK PASS
+REMOVE FREE TAIL START
+REMOVE FREE TAIL PASS
+TRUNCATED HEADER START
+TRUNCATED HEADER PASS
+UNUSABLE FREE BLOCK START
+UNUSABLE FREE BLOCK PASS
+FRAGMENTED SHRINK START
+FRAGMENTED SHRINK PASS
+REPEATED SHRINK START
+REPEATED SHRINK PASS
+ROLLBACK AFTER SHRINK START
+MAPPING ROLLBACK START
+MAPPING ROLLBACK PASS
+PHYSICAL ROLLBACK START
+PHYSICAL EXHAUSTION START
+PHYSICAL EXHAUSTION PASS
+PHYSICAL ROLLBACK PASS
+ROLLBACK AFTER SHRINK PASS
+KBRK — QEMU 3M
+BEFORE INIT START
+BEFORE INIT PASS
+INITIAL BREAK START
+INITIAL BREAK PASS
+FREE TAIL START
+FREE TAIL PASS
+OCCUPIED TAIL START
+OCCUPIED TAIL PASS
+INVALID INCREMENTS START
+INVALID INCREMENTS PASS
+OCCUPIED SHRINK START
+OCCUPIED SHRINK PASS
+ROLLBACK PRESERVATION START
+MAPPING ROLLBACK START
+MAPPING ROLLBACK PASS
+PHYSICAL ROLLBACK START
+PHYSICAL EXHAUSTION START
+PHYSICAL EXHAUSTION PASS
+PHYSICAL ROLLBACK PASS
+ROLLBACK PRESERVATION PASS
+HEAP END START
+HEAP END PASS
+SHRINK TO FIRST PAGE START
+SHRINK TO FIRST PAGE PASS
+PARTIAL SHRINK START
+PARTIAL SHRINK PASS
+REMOVE FREE TAIL START
+REMOVE FREE TAIL PASS
+TRUNCATED HEADER START
+TRUNCATED HEADER PASS
+UNUSABLE FREE BLOCK START
+UNUSABLE FREE BLOCK PASS
+FRAGMENTED SHRINK START
+FRAGMENTED SHRINK PASS
+REPEATED SHRINK START
+REPEATED SHRINK PASS
+ROLLBACK AFTER SHRINK START
+MAPPING ROLLBACK START
+MAPPING ROLLBACK PASS
+PHYSICAL ROLLBACK START
+PHYSICAL EXHAUSTION START
+PHYSICAL EXHAUSTION PASS
+PHYSICAL ROLLBACK PASS
+ROLLBACK AFTER SHRINK PASS
+KBRK FATAL — QEMU 10M
+FOREIGN HEAP FRAME START
+EXPECTED HEAP FATAL: inconsistent mapping
+FOREIGN HEAP FRAME PASS
+KBRK FATAL — QEMU 3M
+FOREIGN HEAP FRAME START
+EXPECTED HEAP FATAL: inconsistent mapping
+FOREIGN HEAP FRAME PASS

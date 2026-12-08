@@ -1,0 +1,99 @@
+make BUILD=build/panic SUITE=panic all
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/panic/arch/i386/interrupts
+nasm -f elf32 src/arch/i386/interrupts/entry.asm -o build/panic/arch/i386/interrupts/entry.o
+mkdir -p build/panic/arch/i386
+nasm -f elf32 src/arch/i386/boot.asm -o build/panic/arch/i386/boot.o
+mkdir -p build/panic/arch/i386/interrupts
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/arch/i386/interrupts/idt.c -o build/panic/arch/i386/interrupts/idt.o
+mkdir -p build/panic/kernel/panic
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/kernel/panic/panic.c -o build/panic/kernel/panic/panic.o
+mkdir -p build/panic/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/kernel/demo.c -o build/panic/kernel/demo.o
+mkdir -p build/panic/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/kernel/kernel.c -o build/panic/kernel/kernel.o
+mkdir -p build/panic/drivers/vga
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/drivers/vga/vga.c -o build/panic/drivers/vga/vga.o
+mkdir -p build/panic/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/arch/i386/gdt.c -o build/panic/arch/i386/gdt.o
+mkdir -p build/panic/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/arch/i386/stack.c -o build/panic/arch/i386/stack.o
+mkdir -p build/panic/memory/paging
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/memory/paging/paging.c -o build/panic/memory/paging/paging.o
+mkdir -p build/panic/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/memory/pmm/pmm.c -o build/panic/memory/pmm/pmm.o
+mkdir -p build/panic/tests/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/pmm/pmm_test.c -o build/panic/tests/pmm/pmm_test.o
+mkdir -p build/panic/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/memory/vmm/vmm.c -o build/panic/memory/vmm/vmm.o
+mkdir -p build/panic/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/memory/user/user_memory.c -o build/panic/memory/user/user_memory.o
+mkdir -p build/panic/tests/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/vmm/vmm_test.c -o build/panic/tests/vmm/vmm_test.o
+mkdir -p build/panic/memory/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/memory/heap/heap.c -o build/panic/memory/heap/heap.o
+mkdir -p build/panic/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/heap/heap_test.c -o build/panic/tests/heap/heap_test.o
+mkdir -p build/panic/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/heap/heap_alloc_test.c -o build/panic/tests/heap/heap_alloc_test.o
+mkdir -p build/panic/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/heap/heap_free_test.c -o build/panic/tests/heap/heap_free_test.o
+mkdir -p build/panic/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/heap/heap_size_test.c -o build/panic/tests/heap/heap_size_test.o
+mkdir -p build/panic/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/heap/heap_grow_test.c -o build/panic/tests/heap/heap_grow_test.o
+mkdir -p build/panic/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/heap/heap_stress_test.c -o build/panic/tests/heap/heap_stress_test.o
+mkdir -p build/panic/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/memory/virtual/vmalloc.c -o build/panic/memory/virtual/vmalloc.o
+mkdir -p build/panic/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/memory/virtual/vbrk.c -o build/panic/memory/virtual/vbrk.o
+mkdir -p build/panic/tests/final
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DPANIC_TEST -c src/tests/final/panic_cases.c -o build/panic/tests/final/panic_cases.o
+ld --gc-sections -m elf_i386 -T linker.ld -o build/panic/kernel.elf build/panic/arch/i386/interrupts/entry.o build/panic/arch/i386/boot.o build/panic/arch/i386/interrupts/idt.o build/panic/kernel/panic/panic.o build/panic/kernel/demo.o build/panic/kernel/kernel.o build/panic/drivers/vga/vga.o build/panic/arch/i386/gdt.o build/panic/arch/i386/stack.o build/panic/memory/paging/paging.o build/panic/memory/pmm/pmm.o build/panic/tests/pmm/pmm_test.o build/panic/memory/vmm/vmm.o build/panic/memory/user/user_memory.o build/panic/tests/vmm/vmm_test.o build/panic/memory/heap/heap.o build/panic/tests/heap/heap_test.o build/panic/tests/heap/heap_alloc_test.o build/panic/tests/heap/heap_free_test.o build/panic/tests/heap/heap_size_test.o build/panic/tests/heap/heap_grow_test.o build/panic/tests/heap/heap_stress_test.o build/panic/memory/virtual/vmalloc.o build/panic/memory/virtual/vbrk.o build/panic/tests/final/panic_cases.o
+test "$(wc -c < build/panic/kernel.elf)" -lt 10000000
+mkdir -p build/panic/iso/boot/grub
+cp build/panic/kernel.elf build/panic/iso/boot/kernel.elf
+cp boot/grub/grub.cfg build/panic/iso/boot/grub/grub.cfg
+grub-mkrescue -o build/panic/kfs2.iso build/panic/iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/panic/kfs2.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.004XPi'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/panic/iso'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2597 sectors
+Written to medium : 2597 sectors at LBA 0
+Writing to 'stdio:build/panic/kfs2.iso' completed successfully.
+
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+python3 tests/check_panic.py build
+3M kfs-panic PASS -- demonstration, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+3M absent PASS -- Page fault, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+3M readonly PASS -- Page fault, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+3M selector PASS -- General protection, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+3M opcode PASS -- Invalid opcode, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+3M ownership PASS -- invalid owned mapping, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+10M kfs-panic PASS -- demonstration, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+10M absent PASS -- Page fault, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+10M readonly PASS -- Page fault, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+10M selector PASS -- General protection, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+10M opcode PASS -- Invalid opcode, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)
+10M ownership PASS -- invalid owned mapping, EIP=00101257, IF=0 HLT=1
+qemu-system-i386: terminating on signal 15 from pid 2196 (python3)

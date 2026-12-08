@@ -1,0 +1,187 @@
+ Makefile                             |  94 ++++++++++-
+ README.md                            |  14 +-
+ REPORT.md                            | 303 +++++++++++++++++++++++++++++++++++
+ build/boot.o                         | Bin 1248 -> 0 bytes
+ build/checks/monitor.txt             |  71 ++++----
+ build/checks/qemu.log                |   2 +-
+ build/checks/registers.txt           |   9 +-
+ build/checks/screen.txt              |  16 +-
+ build/checks/snapshot.bin            | Bin 20 -> 20 bytes
+ build/checks/vga.bin                 |  14 +-
+ build/gdt.d                          |   3 -
+ build/gdt.o                          | Bin 1040 -> 0 bytes
+ build/heap.d                         |   5 -
+ build/heap.o                         | Bin 2492 -> 0 bytes
+ build/heap/boot.o                    | Bin 1248 -> 0 bytes
+ build/heap/gdt.d                     |   3 -
+ build/heap/gdt.o                     | Bin 1040 -> 0 bytes
+ build/heap/heap.d                    |   5 -
+ build/heap/heap.o                    | Bin 2492 -> 0 bytes
+ build/heap/heap_alloc_test.d         |   3 -
+ build/heap/heap_alloc_test.o         | Bin 1304 -> 0 bytes
+ build/heap/heap_free_test.d          |   3 -
+ build/heap/heap_free_test.o          | Bin 1412 -> 0 bytes
+ build/heap/heap_grow_test.d          |   6 -
+ build/heap/heap_grow_test.o          | Bin 1244 -> 0 bytes
+ build/heap/heap_size_test.d          |   3 -
+ build/heap/heap_size_test.o          | Bin 1540 -> 0 bytes
+ build/heap/heap_stress_test.d        |   7 -
+ build/heap/heap_stress_test.o        | Bin 8688 -> 0 bytes
+ build/heap/heap_test.d               |   4 -
+ build/heap/heap_test.o               | Bin 936 -> 0 bytes
+ build/heap/iso/boot/grub/grub.cfg    |   6 -
+ build/heap/iso/boot/kernel.elf       | Bin 30480 -> 0 bytes
+ build/heap/kernel.d                  |   9 --
+ build/heap/kernel.elf                | Bin 30480 -> 0 bytes
+ build/heap/kernel.o                  | Bin 2396 -> 0 bytes
+ build/heap/kfs2.iso                  | Bin 5304320 -> 0 bytes
+ build/heap/paging.d                  |   2 -
+ build/heap/paging.o                  | Bin 5032 -> 0 bytes
+ build/heap/pmm.d                     |   2 -
+ build/heap/pmm.o                     | Bin 2764 -> 0 bytes
+ build/heap/pmm_test.d                |   2 -
+ build/heap/pmm_test.o                | Bin 1076 -> 0 bytes
+ build/heap/stack.d                   |   3 -
+ build/heap/stack.o                   | Bin 1588 -> 0 bytes
+ build/heap/vga.d                     |   2 -
+ build/heap/vga.o                     | Bin 1296 -> 0 bytes
+ build/heap/vmalloc.d                 |   7 -
+ build/heap/vmalloc.o                 | Bin 2328 -> 0 bytes
+ build/heap/vmm.d                     |   3 -
+ build/heap/vmm.o                     | Bin 1264 -> 0 bytes
+ build/heap/vmm_test.d                |   4 -
+ build/heap/vmm_test.o                | Bin 1652 -> 0 bytes
+ build/heap_alloc_test.d              |   3 -
+ build/heap_alloc_test.o              | Bin 1304 -> 0 bytes
+ build/heap_free_test.d               |   3 -
+ build/heap_free_test.o               | Bin 1412 -> 0 bytes
+ build/heap_grow_test.d               |   6 -
+ build/heap_grow_test.o               | Bin 1244 -> 0 bytes
+ build/heap_size_test.d               |   3 -
+ build/heap_size_test.o               | Bin 1540 -> 0 bytes
+ build/heap_stress_test.d             |   7 -
+ build/heap_stress_test.o             | Bin 8592 -> 0 bytes
+ build/heap_test.d                    |   4 -
+ build/heap_test.o                    | Bin 936 -> 0 bytes
+ build/iso/boot/kernel.elf            | Bin 30368 -> 43960 bytes
+ build/kernel.d                       |   8 -
+ build/kernel.elf                     | Bin 30368 -> 43960 bytes
+ build/kernel.o                       | Bin 2044 -> 0 bytes
+ build/kfs2.iso                       | Bin 5304320 -> 5318656 bytes
+ build/paging.d                       |   2 -
+ build/paging.o                       | Bin 5032 -> 0 bytes
+ build/pmm.d                          |   2 -
+ build/pmm.o                          | Bin 2764 -> 0 bytes
+ build/pmm_test.d                     |   2 -
+ build/pmm_test.o                     | Bin 1076 -> 0 bytes
+ build/stack.d                        |   3 -
+ build/stack.o                        | Bin 1588 -> 0 bytes
+ build/vga.d                          |   2 -
+ build/vga.o                          | Bin 1296 -> 0 bytes
+ build/vmalloc.d                      |   7 -
+ build/vmalloc.o                      | Bin 2328 -> 0 bytes
+ build/vmalloc/boot.o                 | Bin 1248 -> 0 bytes
+ build/vmalloc/gdt.d                  |   3 -
+ build/vmalloc/gdt.o                  | Bin 1040 -> 0 bytes
+ build/vmalloc/heap.d                 |   6 -
+ build/vmalloc/heap.o                 | Bin 2492 -> 0 bytes
+ build/vmalloc/heap_alloc_test.d      |   4 -
+ build/vmalloc/heap_alloc_test.o      | Bin 1304 -> 0 bytes
+ build/vmalloc/heap_free_test.d       |   3 -
+ build/vmalloc/heap_free_test.o       | Bin 1412 -> 0 bytes
+ build/vmalloc/heap_grow_test.d       |   6 -
+ build/vmalloc/heap_grow_test.o       | Bin 1244 -> 0 bytes
+ build/vmalloc/heap_size_test.d       |   3 -
+ build/vmalloc/heap_size_test.o       | Bin 1540 -> 0 bytes
+ build/vmalloc/heap_stress_test.d     |   7 -
+ build/vmalloc/heap_stress_test.o     | Bin 8592 -> 0 bytes
+ build/vmalloc/heap_test.d            |   5 -
+ build/vmalloc/heap_test.o            | Bin 936 -> 0 bytes
+ build/vmalloc/iso/boot/grub/grub.cfg |   6 -
+ build/vmalloc/iso/boot/kernel.elf    | Bin 36204 -> 0 bytes
+ build/vmalloc/kernel.d               |   8 -
+ build/vmalloc/kernel.elf             | Bin 36204 -> 0 bytes
+ build/vmalloc/kernel.o               | Bin 2136 -> 0 bytes
+ build/vmalloc/kfs2.iso               | Bin 5310464 -> 0 bytes
+ build/vmalloc/paging.d               |   2 -
+ build/vmalloc/paging.o               | Bin 5032 -> 0 bytes
+ build/vmalloc/pmm.d                  |   2 -
+ build/vmalloc/pmm.o                  | Bin 2764 -> 0 bytes
+ build/vmalloc/pmm_test.d             |   2 -
+ build/vmalloc/pmm_test.o             | Bin 1076 -> 0 bytes
+ build/vmalloc/stack.d                |   3 -
+ build/vmalloc/stack.o                | Bin 1588 -> 0 bytes
+ build/vmalloc/vga.d                  |   2 -
+ build/vmalloc/vga.o                  | Bin 1296 -> 0 bytes
+ build/vmalloc/vmalloc.d              |   7 -
+ build/vmalloc/vmalloc.o              | Bin 2328 -> 0 bytes
+ build/vmalloc/vmalloc_test.d         |   7 -
+ build/vmalloc/vmalloc_test.o         | Bin 9876 -> 0 bytes
+ build/vmalloc/vmm.d                  |   3 -
+ build/vmalloc/vmm.o                  | Bin 1264 -> 0 bytes
+ build/vmalloc/vmm_test.d             |   4 -
+ build/vmalloc/vmm_test.o             | Bin 1652 -> 0 bytes
+ build/vmm.d                          |   3 -
+ build/vmm.o                          | Bin 1264 -> 0 bytes
+ build/vmm/boot.o                     | Bin 1248 -> 0 bytes
+ build/vmm/gdt.d                      |   3 -
+ build/vmm/gdt.o                      | Bin 1040 -> 0 bytes
+ build/vmm/heap.d                     |   5 -
+ build/vmm/heap.o                     | Bin 2492 -> 0 bytes
+ build/vmm/heap_alloc_test.d          |   3 -
+ build/vmm/heap_alloc_test.o          | Bin 1304 -> 0 bytes
+ build/vmm/heap_free_test.d           |   3 -
+ build/vmm/heap_free_test.o           | Bin 1412 -> 0 bytes
+ build/vmm/heap_grow_test.d           |   6 -
+ build/vmm/heap_grow_test.o           | Bin 1244 -> 0 bytes
+ build/vmm/heap_size_test.d           |   3 -
+ build/vmm/heap_size_test.o           | Bin 1540 -> 0 bytes
+ build/vmm/heap_stress_test.d         |   7 -
+ build/vmm/heap_stress_test.o         | Bin 8592 -> 0 bytes
+ build/vmm/heap_test.d                |   4 -
+ build/vmm/heap_test.o                | Bin 936 -> 0 bytes
+ build/vmm/iso/boot/grub/grub.cfg     |   6 -
+ build/vmm/iso/boot/kernel.elf        | Bin 40188 -> 0 bytes
+ build/vmm/kernel.d                   |   8 -
+ build/vmm/kernel.elf                 | Bin 40188 -> 0 bytes
+ build/vmm/kernel.o                   | Bin 1536 -> 0 bytes
+ build/vmm/kfs2.iso                   | Bin 5314560 -> 0 bytes
+ build/vmm/paging.d                   |   2 -
+ build/vmm/paging.o                   | Bin 5032 -> 0 bytes
+ build/vmm/pmm.d                      |   2 -
+ build/vmm/pmm.o                      | Bin 2764 -> 0 bytes
+ build/vmm/pmm_test.d                 |   2 -
+ build/vmm/pmm_test.o                 | Bin 1076 -> 0 bytes
+ build/vmm/stack.d                    |   3 -
+ build/vmm/stack.o                    | Bin 1588 -> 0 bytes
+ build/vmm/vga.d                      |   2 -
+ build/vmm/vga.o                      | Bin 1296 -> 0 bytes
+ build/vmm/vmalloc.d                  |   7 -
+ build/vmm/vmalloc.o                  | Bin 2328 -> 0 bytes
+ build/vmm/vmm.d                      |   3 -
+ build/vmm/vmm.o                      | Bin 1264 -> 0 bytes
+ build/vmm/vmm_test.d                 |   4 -
+ build/vmm/vmm_test.o                 | Bin 1652 -> 0 bytes
+ build/vmm/vmm_test_fault.o           | Bin 9184 -> 0 bytes
+ build/vmm/vmm_test_runner.d          |   5 -
+ build/vmm/vmm_test_runner.o          | Bin 6816 -> 0 bytes
+ build/vmm_test.d                     |   4 -
+ build/vmm_test.o                     | Bin 1652 -> 0 bytes
+ src/arch/i386/boot.asm               |   4 +-
+ src/kernel/kernel.c                  |  39 ++++-
+ src/memory/heap/heap.c               |  59 ++++---
+ src/memory/heap/heap.h               |   4 +-
+ src/memory/paging/paging.c           |  46 ++++--
+ src/memory/paging/paging.h           |   6 +-
+ src/memory/pmm/pmm.c                 | 132 ++++++++++++---
+ src/memory/pmm/pmm.h                 |   6 +
+ src/memory/virtual/vbrk.c            |  17 +-
+ src/memory/virtual/vmalloc.c         |  24 ++-
+ src/memory/virtual/vmalloc.h         |   2 +
+ src/memory/vmm/vmm.c                 | 119 ++++++++++++--
+ src/memory/vmm/vmm.h                 |   2 +
+ src/tests/vmm/vmm_test_fault.asm     |  18 ++-
+ src/tests/vmm/vmm_test_runner.c      | 165 +++++++++----------
+ tests/check_boot.py                  |   4 +
+ tests/qemu_guest.py                  |  32 +++-
+ 186 files changed, 956 insertions(+), 548 deletions(-)

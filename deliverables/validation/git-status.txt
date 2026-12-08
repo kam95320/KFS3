@@ -1,0 +1,220 @@
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   Makefile
+	modified:   README.md
+	modified:   REPORT.md
+	deleted:    build/boot.o
+	modified:   build/checks/monitor.txt
+	modified:   build/checks/qemu.log
+	modified:   build/checks/registers.txt
+	modified:   build/checks/screen.txt
+	modified:   build/checks/snapshot.bin
+	modified:   build/checks/vga.bin
+	deleted:    build/gdt.d
+	deleted:    build/gdt.o
+	deleted:    build/heap.d
+	deleted:    build/heap.o
+	deleted:    build/heap/boot.o
+	deleted:    build/heap/gdt.d
+	deleted:    build/heap/gdt.o
+	deleted:    build/heap/heap.d
+	deleted:    build/heap/heap.o
+	deleted:    build/heap/heap_alloc_test.d
+	deleted:    build/heap/heap_alloc_test.o
+	deleted:    build/heap/heap_free_test.d
+	deleted:    build/heap/heap_free_test.o
+	deleted:    build/heap/heap_grow_test.d
+	deleted:    build/heap/heap_grow_test.o
+	deleted:    build/heap/heap_size_test.d
+	deleted:    build/heap/heap_size_test.o
+	deleted:    build/heap/heap_stress_test.d
+	deleted:    build/heap/heap_stress_test.o
+	deleted:    build/heap/heap_test.d
+	deleted:    build/heap/heap_test.o
+	deleted:    build/heap/iso/boot/grub/grub.cfg
+	deleted:    build/heap/iso/boot/kernel.elf
+	deleted:    build/heap/kernel.d
+	deleted:    build/heap/kernel.elf
+	deleted:    build/heap/kernel.o
+	deleted:    build/heap/kfs2.iso
+	deleted:    build/heap/paging.d
+	deleted:    build/heap/paging.o
+	deleted:    build/heap/pmm.d
+	deleted:    build/heap/pmm.o
+	deleted:    build/heap/pmm_test.d
+	deleted:    build/heap/pmm_test.o
+	deleted:    build/heap/stack.d
+	deleted:    build/heap/stack.o
+	deleted:    build/heap/vga.d
+	deleted:    build/heap/vga.o
+	deleted:    build/heap/vmalloc.d
+	deleted:    build/heap/vmalloc.o
+	deleted:    build/heap/vmm.d
+	deleted:    build/heap/vmm.o
+	deleted:    build/heap/vmm_test.d
+	deleted:    build/heap/vmm_test.o
+	deleted:    build/heap_alloc_test.d
+	deleted:    build/heap_alloc_test.o
+	deleted:    build/heap_free_test.d
+	deleted:    build/heap_free_test.o
+	deleted:    build/heap_grow_test.d
+	deleted:    build/heap_grow_test.o
+	deleted:    build/heap_size_test.d
+	deleted:    build/heap_size_test.o
+	deleted:    build/heap_stress_test.d
+	deleted:    build/heap_stress_test.o
+	deleted:    build/heap_test.d
+	deleted:    build/heap_test.o
+	modified:   build/iso/boot/kernel.elf
+	deleted:    build/kernel.d
+	modified:   build/kernel.elf
+	deleted:    build/kernel.o
+	modified:   build/kfs2.iso
+	deleted:    build/paging.d
+	deleted:    build/paging.o
+	deleted:    build/pmm.d
+	deleted:    build/pmm.o
+	deleted:    build/pmm_test.d
+	deleted:    build/pmm_test.o
+	deleted:    build/stack.d
+	deleted:    build/stack.o
+	deleted:    build/vga.d
+	deleted:    build/vga.o
+	deleted:    build/vmalloc.d
+	deleted:    build/vmalloc.o
+	deleted:    build/vmalloc/boot.o
+	deleted:    build/vmalloc/gdt.d
+	deleted:    build/vmalloc/gdt.o
+	deleted:    build/vmalloc/heap.d
+	deleted:    build/vmalloc/heap.o
+	deleted:    build/vmalloc/heap_alloc_test.d
+	deleted:    build/vmalloc/heap_alloc_test.o
+	deleted:    build/vmalloc/heap_free_test.d
+	deleted:    build/vmalloc/heap_free_test.o
+	deleted:    build/vmalloc/heap_grow_test.d
+	deleted:    build/vmalloc/heap_grow_test.o
+	deleted:    build/vmalloc/heap_size_test.d
+	deleted:    build/vmalloc/heap_size_test.o
+	deleted:    build/vmalloc/heap_stress_test.d
+	deleted:    build/vmalloc/heap_stress_test.o
+	deleted:    build/vmalloc/heap_test.d
+	deleted:    build/vmalloc/heap_test.o
+	deleted:    build/vmalloc/iso/boot/grub/grub.cfg
+	deleted:    build/vmalloc/iso/boot/kernel.elf
+	deleted:    build/vmalloc/kernel.d
+	deleted:    build/vmalloc/kernel.elf
+	deleted:    build/vmalloc/kernel.o
+	deleted:    build/vmalloc/kfs2.iso
+	deleted:    build/vmalloc/paging.d
+	deleted:    build/vmalloc/paging.o
+	deleted:    build/vmalloc/pmm.d
+	deleted:    build/vmalloc/pmm.o
+	deleted:    build/vmalloc/pmm_test.d
+	deleted:    build/vmalloc/pmm_test.o
+	deleted:    build/vmalloc/stack.d
+	deleted:    build/vmalloc/stack.o
+	deleted:    build/vmalloc/vga.d
+	deleted:    build/vmalloc/vga.o
+	deleted:    build/vmalloc/vmalloc.d
+	deleted:    build/vmalloc/vmalloc.o
+	deleted:    build/vmalloc/vmalloc_test.d
+	deleted:    build/vmalloc/vmalloc_test.o
+	deleted:    build/vmalloc/vmm.d
+	deleted:    build/vmalloc/vmm.o
+	deleted:    build/vmalloc/vmm_test.d
+	deleted:    build/vmalloc/vmm_test.o
+	deleted:    build/vmm.d
+	deleted:    build/vmm.o
+	deleted:    build/vmm/boot.o
+	deleted:    build/vmm/gdt.d
+	deleted:    build/vmm/gdt.o
+	deleted:    build/vmm/heap.d
+	deleted:    build/vmm/heap.o
+	deleted:    build/vmm/heap_alloc_test.d
+	deleted:    build/vmm/heap_alloc_test.o
+	deleted:    build/vmm/heap_free_test.d
+	deleted:    build/vmm/heap_free_test.o
+	deleted:    build/vmm/heap_grow_test.d
+	deleted:    build/vmm/heap_grow_test.o
+	deleted:    build/vmm/heap_size_test.d
+	deleted:    build/vmm/heap_size_test.o
+	deleted:    build/vmm/heap_stress_test.d
+	deleted:    build/vmm/heap_stress_test.o
+	deleted:    build/vmm/heap_test.d
+	deleted:    build/vmm/heap_test.o
+	deleted:    build/vmm/iso/boot/grub/grub.cfg
+	deleted:    build/vmm/iso/boot/kernel.elf
+	deleted:    build/vmm/kernel.d
+	deleted:    build/vmm/kernel.elf
+	deleted:    build/vmm/kernel.o
+	deleted:    build/vmm/kfs2.iso
+	deleted:    build/vmm/paging.d
+	deleted:    build/vmm/paging.o
+	deleted:    build/vmm/pmm.d
+	deleted:    build/vmm/pmm.o
+	deleted:    build/vmm/pmm_test.d
+	deleted:    build/vmm/pmm_test.o
+	deleted:    build/vmm/stack.d
+	deleted:    build/vmm/stack.o
+	deleted:    build/vmm/vga.d
+	deleted:    build/vmm/vga.o
+	deleted:    build/vmm/vmalloc.d
+	deleted:    build/vmm/vmalloc.o
+	deleted:    build/vmm/vmm.d
+	deleted:    build/vmm/vmm.o
+	deleted:    build/vmm/vmm_test.d
+	deleted:    build/vmm/vmm_test.o
+	deleted:    build/vmm/vmm_test_fault.o
+	deleted:    build/vmm/vmm_test_runner.d
+	deleted:    build/vmm/vmm_test_runner.o
+	deleted:    build/vmm_test.d
+	deleted:    build/vmm_test.o
+	modified:   src/arch/i386/boot.asm
+	modified:   src/kernel/kernel.c
+	modified:   src/memory/heap/heap.c
+	modified:   src/memory/heap/heap.h
+	modified:   src/memory/paging/paging.c
+	modified:   src/memory/paging/paging.h
+	modified:   src/memory/pmm/pmm.c
+	modified:   src/memory/pmm/pmm.h
+	modified:   src/memory/virtual/vbrk.c
+	modified:   src/memory/virtual/vmalloc.c
+	modified:   src/memory/virtual/vmalloc.h
+	modified:   src/memory/vmm/vmm.c
+	modified:   src/memory/vmm/vmm.h
+	modified:   src/tests/vmm/vmm_test_fault.asm
+	modified:   src/tests/vmm/vmm_test_runner.c
+	modified:   tests/check_boot.py
+	modified:   tests/qemu_guest.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.gitattributes
+	.gitignore
+	KFS3-6.4.5.8.patch
+	KFS3-6.4.6-B-H-cours.zip
+	KFS3-6.4.6-B-H.patch
+	KFS3-6.4.6.patch
+	REPORT-6.4.6.md
+	deliverables/
+	docs/
+	src/arch/i386/interrupts/
+	src/kernel/demo.c
+	src/kernel/demo.h
+	src/kernel/panic/
+	src/memory/user/
+	src/tests/common/privilege_probe.c
+	src/tests/common/privilege_probe.h
+	src/tests/final/
+	src/tests/ring3/
+	src/tests/user/
+	tests/check_panic.py
+	tests/check_ring3.py
+	tests/check_robust.py
+	tests/check_user.py
+
+no changes added to commit (use "git add" and/or "git commit -a")

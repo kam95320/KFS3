@@ -10,9 +10,15 @@
 
 int pmm_init(uint32_t magic, uint32_t mbi_phys);
 
+uint32_t frame_first_free(void);
 uint32_t frame_alloc(void);
 int frame_free(uint32_t phys_addr);
 int frame_is_allocated(uint32_t phys_addr);
+
+/* Page-aligned physical base; map before dereferencing outside identity space. */
+uint32_t phys_alloc(uint32_t bytes);
+uint32_t phys_size(uint32_t base);
+int phys_free(uint32_t base);
 
 uint32_t pmm_free_count(void);
 

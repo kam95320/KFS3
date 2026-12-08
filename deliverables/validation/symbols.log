@@ -1,0 +1,204 @@
+00000000 a MULTIBOOT_FLAGS
+00100000 R __kernel_start
+00101000 t vector_0
+00101009 t vector_1
+00101012 t vector_2
+0010101b t vector_3
+00101024 t vector_4
+0010102d t vector_5
+00101036 t vector_6
+0010103f t vector_7
+00101048 t vector_8
+0010104c t vector_9
+00101052 t vector_10
+00101056 t vector_11
+0010105a t vector_12
+0010105e t vector_13
+00101062 t vector_14
+00101066 t vector_15
+0010106c t vector_16
+00101072 t vector_17
+00101076 t vector_18
+0010107c t vector_19
+00101082 t vector_20
+00101088 t vector_21
+0010108e t vector_22
+00101094 t vector_23
+0010109a t vector_24
+001010a0 t vector_25
+001010a6 t vector_26
+001010ac t vector_27
+001010b2 t vector_28
+001010b8 t vector_29
+001010be t vector_30
+001010c4 t vector_31
+001010ca t exception_entry
+001010f0 t gdt_install
+00101110 t gdt_install.reload_cs
+00101128 t gdt_template
+00101160 t gdt_pointer
+00101166 T paging_enable
+00101179 T _start
+00101192 t _start.halt
+00101196 00000063 T idt_set_gate
+001011f9 0000001b T idt_load
+00101214 0000003e T exceptions_init
+00101252 00000007 t stop_cpu
+00101259 00000048 t begin_panic
+001012a1 00000019 T kernel_panic
+001012ba 000001e5 T exception_panic
+0010149f 00000118 T boot_option
+001015b7 00000267 T memory_demo
+0010181e 00000013 t kernel_halt
+00101831 00000249 T kernel_main
+00101a7a 00000041 t vga_put_char_color
+00101abb 00000052 T vga_put_text_color
+00101b0d 00000071 T vga_put_hex_color
+00101b7e 00000065 T vga_print_hex_color
+00101be3 0000002e T vga_clear
+00101c11 00000091 T gdt_test
+00101ca2 00000187 T stack_dump
+00101e29 00000183 T paging_prepare
+00101fac 0000000a T paging_directory_phys
+00101fb6 0000000a T paging_vmm_table
+00101fc0 0000000a T paging_user_table
+00101fca 00000026 t bit_get
+00101ff0 00000031 t bit_set
+00102021 00000033 t bit_clear
+00102054 0000003b t read32
+0010208f 000000a5 t mark_usable
+00102134 0000008f t mark_reserved
+001021c3 000002f8 T pmm_init
+001024bb 00000047 T frame_first_free
+00102502 000000a2 T frame_alloc
+001025a4 00000066 T frame_is_allocated
+0010260a 000000ca T frame_free
+001026d4 0000001a T pmm_free_count
+001026ee 00000118 T phys_alloc
+00102806 0000003e T phys_size
+00102844 00000152 T phys_free
+00102996 000000d2 T pmm_test_exhaustion
+00102a68 0000003f t vmm_select_table
+00102aa7 00000039 t valid_virtual_page
+00102ae0 0000005f t valid_page_flags
+00102b3f 0000009a t valid_frame_mapping
+00102bd9 00000111 T vmm_map_page
+00102cea 000000c9 T vmm_unmap_page
+00102db3 000000b5 T vmm_seal_user_page
+00102e68 00000088 T vmm_get_physical
+00102ef0 00000099 T vmm_find_dynamic_alias
+00102f89 000000d0 t user_memory_halt
+00103059 00000011 t user_irq_save
+0010306a 00000015 t user_irq_restore
+0010307f 0000002f t valid_user_page
+001030ae 0000001d t valid_user_flags
+001030cb 00000010 t user_page_index
+001030db 00000032 t user_owned_frame
+0010310d 00000082 t user_check_entry
+0010318f 00000086 t user_check_mapping
+00103215 00000067 T user_owns_frame
+0010327c 00000027 T user_owns_mapping
+001032a3 0000002d T user_can_map
+001032d0 0000002d T user_can_seal
+001032fd 0000002a T user_can_unmap
+00103327 00000021 T user_can_map_scratch
+00103348 00000012 T user_can_unmap_scratch
+0010335a 000000dc t user_zero_frame
+00103436 0000028e T user_page_alloc
+001036c4 0000019c T user_page_free
+00103860 000001aa T user_page_seal
+00103a0a 0000011b T vmm_test_basic
+00103b25 00000144 T vmm_test_duplicate
+00103c69 00000023 t heap_halt
+00103c8c 00000018 t heap_owned_frame
+00103ca4 00000056 t heap_check_mapping
+00103cfa 00000099 t heap_map_page
+00103d93 00000074 t heap_release_page
+00103e07 00000072 T heap_init
+00103e79 0000000a T heap_is_ready
+00103e83 000000bb t check_block
+00103f3e 0000013d T kmalloc
+0010407b 000000a3 t heap_coalesce
+0010411e 000000a5 T kfree
+001041c3 00000073 T ksize
+00104236 00000029 t heap_unmap_pages
+0010425f 0000005d t heap_map_pages
+001042bc 0000007d t heap_find_last
+00104339 000000d3 t heap_grow
+0010440c 00000046 t heap_can_shrink
+00104452 000000c4 t heap_shrink
+00104516 00000093 T kbrk
+001045a9 0000003e T heap_owns_frame
+001045e7 000000c4 T heap_test_initial_page
+001046ab 000001f1 T heap_test_alloc
+0010489c 00000217 T heap_test_free
+00104ab3 00000258 T heap_test_size_coalesce
+00104d0b 00000157 T heap_test_grow
+00104e62 00000006 t heap_test_report
+00104e68 0000003a t mapped_end
+00104ea2 00000049 t fill
+00104eeb 00000053 t intact
+00104f3e 0000037f t test_fragmentation
+001052bd 000001d8 t test_mapping_failure
+00105495 00000511 t test_exhaustion
+001059a6 000001d8 t test_recovery
+00105b7e 00000156 t test_physical_exhaustion
+00105cd4 0000018b T heap_test_stress
+00105e5f 00000023 t vmalloc_halt
+00105e82 00000010 t page_address
+00105e92 00000010 t pages_for_size
+00105ea2 00000073 t find_free_pages
+00105f15 0000006b t release_page
+00105f80 0000011c T vmalloc
+0010609c 00000045 T vsize
+001060e1 00000149 T vfree
+0010622a 0000003e T vmalloc_owns_frame
+00106268 00000023 t vbrk_halt
+0010628b 00000012 t align_up
+0010629d 00000018 t owned_frame
+001062b5 00000059 t check_mapping
+0010630e 00000082 t release_page
+00106390 000000c4 t vbrk_grow
+00106454 00000065 t vbrk_shrink
+001064b9 0000009e T vbrk
+00106557 0000003e T vbrk_owns_frame
+00107000 R exception_vectors
+00107bec 00000013 r __func__.5
+00107c00 00000015 r __func__.4
+00107c18 00000010 r __func__.3
+00107c28 0000000e r __func__.2
+00107c38 00000019 r __func__.1
+00107c54 00000011 r __func__.0
+00108000 00000004 d virtual_break
+00108004 00000004 d virtual_mapped_end
+00109000 B stack_bottom
+0010d000 00000188 b idt
+0010d000 B stack_top
+0010d188 00000004 b panicking
+0010d18c 00000014 b snapshot.0
+0010e000 00001000 b page_directory
+0010f000 00001000 b first_page_table
+00110000 00001000 b second_page_table
+00111000 00001000 b user_page_table
+00112000 00000140 b used_bitmap
+00112140 00000140 b allocated_bitmap
+00112280 00002800 b run_sizes
+00114a80 00000004 b free_frames
+00114a84 00000004 b initialized
+00114aa0 00002800 b frames
+001172a0 00001000 b user_frames
+001182a0 00000004 b user_map_target
+001182a4 00000004 b user_unmap_target
+001182a8 00000004 b user_seal_target
+001182ac 00000004 b scratch_phys
+001182c0 000007fc b heap_frames
+00118abc 00000004 b heap_mapped_end
+00118ac0 00000004 b heap_ready
+00118ac4 00000004 b heap_first
+00118ae0 00001ff0 b allocations
+0011aae0 00002800 b reserved_frames
+0011d2e0 00000800 b pages
+0011dae0 00000400 b owned_frames
+0011e000 B __kernel_end
+1badb002 a MULTIBOOT_MAGIC
+e4524ffe a MULTIBOOT_CHECKSUM

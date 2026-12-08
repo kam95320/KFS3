@@ -1,0 +1,1757 @@
+diff --git a/Makefile b/Makefile
+index 1005a61..cd9688b 100644
+--- a/Makefile
++++ b/Makefile
+@@ -12,7 +12,7 @@ CFLAGS = -m32 -march=i386 -std=c99 -Wall -Wextra -Werror \
+ SOURCES = src/kernel/kernel.c src/drivers/vga/vga.c \
+           src/arch/i386/gdt.c src/arch/i386/stack.c \
+           src/memory/paging/paging.c src/memory/pmm/pmm.c src/tests/pmm/pmm_test.c \
+-          src/memory/vmm/vmm.c src/tests/vmm/vmm_test.c \
++          src/memory/vmm/vmm.c src/memory/user/user_memory.c src/tests/vmm/vmm_test.c \
+           src/memory/heap/heap.c src/tests/heap/heap_test.c src/tests/heap/heap_alloc_test.c \
+           src/tests/heap/heap_free_test.c src/tests/heap/heap_size_test.c \
+           src/tests/heap/heap_grow_test.c src/tests/heap/heap_stress_test.c \
+@@ -49,7 +49,31 @@ ifeq ($(SUITE),kbrk-fatal)
+ SOURCES += src/tests/brk/brk_fatal_test.c
+ endif
+ 
+-TEST_TARGETS = check test-pmm test-vmm test-heap test-vmalloc test-vbrk test-kbrk
++USER_FATAL_CASES = unowned missing permissions wrong-frame alias
++USER_FATAL_CASE_unowned = 1
++USER_FATAL_CASE_missing = 2
++USER_FATAL_CASE_permissions = 3
++USER_FATAL_CASE_wrong-frame = 4
++USER_FATAL_CASE_alias = 5
++
++# Keep the larger functional test ELF files bootable in the 3 MiB guests.
++ifneq ($(filter kbrk user,$(SUITE)),)
++CFLAGS += -ffunction-sections -fdata-sections
++LDFLAGS += --gc-sections
++endif
++
++ifeq ($(SUITE),user)
++CFLAGS += -DUSER_TEST
++SOURCES += src/tests/user/user_test.c src/tests/vmm/vmm_test_runner.c
++OBJECTS += $(BUILD)/tests/vmm/vmm_test_fault.o
++endif
++
++ifneq ($(filter $(USER_FATAL_CASES),$(USER_FATAL_CASE)),)
++CFLAGS += -DUSER_FATAL_TEST=$(USER_FATAL_CASE_$(USER_FATAL_CASE))
++SOURCES += src/tests/user/user_fatal_test.c
++endif
++
++TEST_TARGETS = check test-pmm test-vmm test-heap test-vmalloc test-vbrk test-kbrk test-user
+ 
+ .PHONY: all clean fclean re run test $(TEST_TARGETS)
+ .NOTPARALLEL:
+@@ -65,7 +89,7 @@ $(BUILD)/%.o: src/%.c Makefile
+ 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+ 
+ $(KERNEL): $(OBJECTS) linker.ld
+-	$(LD) -m elf_i386 -T linker.ld -o $@ $(OBJECTS)
++	$(LD) $(LDFLAGS) -m elf_i386 -T linker.ld -o $@ $(OBJECTS)
+ 	test "$$(wc -c < $@)" -lt 10000000
+ 
+ $(ISO): $(KERNEL) boot/grub/grub.cfg
+@@ -91,6 +115,14 @@ test-kbrk:
+ 	$(MAKE) BUILD=$(BUILD)/kbrk-fatal SUITE=kbrk-fatal VMM_TEST=0 HEAP_TEST=0 VMALLOC_TEST=0 all
+ 	PYTHONDONTWRITEBYTECODE=1 python3 tests/check_memory.py kbrk $(BUILD)/kbrk/kfs2.iso $(BUILD)/kbrk-fatal/kfs2.iso
+ 
++test-user:
++	$(MAKE) BUILD=$(BUILD)/user SUITE=user VMM_TEST=0 HEAP_TEST=0 VMALLOC_TEST=0 all
++	+@set -e; for scenario in $(USER_FATAL_CASES); do \
++		$(MAKE) BUILD=$(BUILD)/user-$$scenario USER_FATAL_CASE=$$scenario \
++			VMM_TEST=0 HEAP_TEST=0 VMALLOC_TEST=0 all; \
++	done
++	PYTHONDONTWRITEBYTECODE=1 python3 tests/check_user.py $(BUILD)
++
+ test:
+ 	+@failed=0; passed=0; \
+ 	for suite in $(TEST_TARGETS); do \
+diff --git a/REPORT.md b/REPORT.md
+index 9f604d9..4553c77 100644
+--- a/REPORT.md
++++ b/REPORT.md
+@@ -1,3 +1,298 @@
++# KFS3 — Mémoire utilisateur
++
++## Module 6.4.5.8 — User Memory Manager
++
++### 1. Audit et décision d’architecture
++
++L’arbre de départ contenait déjà un UMM local, une troisième table de pages,
++la réservation virtuelle de la scratch page et l’activation de CR0.WP.
++L’UMM était absent du Makefile. Le VMM appelait `user_owns_mapping()`
++sans prototype, contrôlait l’autorisation de démappage de la scratch
++dans la fonction de mapping et laissait `frame_free()` restituer une
++frame UMM. La vérification UMM comparait l’adresse physique de la
++traduction sans contrôler les permissions effectives. Les arrêts fatals
++restaient silencieux et T04 utilisait encore l’ancienne borne du VMM.
++L’arbre contenait aussi des fichiers générés modifiés ou absents sous
++`build/`.
++
++L’UMM conserve une case statique par page utilisateur. Les 12 bits bas,
++libres dans une base physique alignée, suffisent à mémoriser les permissions
++demandées dans la même case. Les autorisations temporaires sont des
++scalaires privés. Le PMM reste propriétaire des bitmaps, et le VMM de
++l’écriture des entrées matérielles. Les contrôles croisés sont effectués
++pendant les appels, avec des métadonnées UMM initialement nulles dans
++`.bss`. `pmm_init()`, `paging_prepare()`, puis `paging_enable()` suivent
++l’ordre historique. L’UMM est utilisable après activation de la pagination,
++indépendamment du heap.
++
++### 2. Inventaire exhaustif du diff par rapport à HEAD
++
++| Fichier | Changement |
++| --- | --- |
++| `Makefile` | Ajout de l’UMM freestanding, des modes de test fonctionnel et fatal, et de `test-user` dans `test`. |
++| `src/arch/i386/boot.asm` | Préservation du changement local dans `paging_enable()`, qui active simultanément PG et WP. |
++| `src/kernel/kernel.c` | `kernel_halt()` publie l’échec du démarrage dans les invités UMM. `kernel_main()` appelle leur point d’entrée après activation de la pagination. |
++| `src/memory/heap/heap.h` | Borne locale `HEAP_END == SCRATCH_PAGE` conservée et dépendance de header explicite. |
++| `src/memory/paging/paging.c` | Conservation de la table locale utilisateur. `paging_prepare()` l’initialise et valide PDE[2]. `paging_user_table()` la rend accessible. |
++| `src/memory/paging/paging.h` | Déclaration de la table utilisateur. La scratch est la dernière page du VMM kernel et `USER_START == VMM_END`. |
++| `src/memory/pmm/pmm.c` | `frame_is_allocated()` consulte les deux bitmaps. `frame_free()` vérifie la propriété UMM avant mutation. |
++| `src/memory/user/user_memory.c`, `src/memory/user/user_memory.h` | Fichiers déjà présents localement et nouveaux dans le diff Git. Finalisation de la transaction et déclaration de ses gardes pour le VMM et le PMM. |
++| `src/memory/vmm/vmm.c`, `src/memory/vmm/vmm.h` | Routage vers les tables kernel et utilisateur, contrôles des mappings et de la scratch, recherche d’alias. |
++| `src/tests/vmm/vmm_test_runner.c` | T04, vérification de WP dès le démarrage, réutilisation des sondes matérielles pour l’UMM. |
++| `src/tests/user/user_test.c` | Nouveau. Scénarios fonctionnels, vérifications durant la fenêtre scratch et contrôle d’IF. |
++| `src/tests/user/user_fatal_test.c` | Nouveau. Injection d’une corruption par image de test. |
++| `tests/check_user.py` | Nouveau. Vérification du protocole invité, des exceptions et des codes de sortie QEMU. |
++| `REPORT.md` | Ce rapport, suivi du rapport historique. |
++| `KFS3-6.4.5.8.patch` | Nouveau. Diff textuel complet des sources, tests et rapport depuis HEAD. |
++
++`heap.c`, `pmm.h` et `linker.ld` ont été examinés. Le header PMM retrouve
++sa version HEAD après retrait de l’inclusion locale de l’UMM. Le tableau
++`heap_frames[]`, les validations de taille et les calculs de croissance et
++de rétraction dépendent déjà de `HEAP_END`. Le script de lien inclut les
++tables et métadonnées dans la zone réservée par le PMM jusqu’à
++`__kernel_end`. Les fichiers préexistants de `build/` ont été préservés
++pendant les essais.
++
++### 3. Adresses, données et permissions
++
++| Objet | Rôle |
++| --- | --- |
++| `[0x00000000, 0x00400000)` | Identity mapping d’amorçage, superviseur RW. |
++| `[0x00400000, 0x00800000)` | Table dynamique kernel. `VMM_END` vaut toujours `0x00800000`. |
++| `[0x00600000, 0x007FF000)` | Heap, 511 pages virtuelles et 511 cases de suivi. |
++| `0x007FF000` | PTE 1023 de la table kernel. Présente uniquement pendant l’effacement, superviseur RW. |
++| `[0x00800000, 0x00C00000)` | Table utilisateur, 1024 pages, avec PDE utilisateur RW. Chaque PTE sélectionne RO ou RW. |
++| `user_frames[1024]` | Zéro signifie emplacement libre. Une case occupée contient la base physique et `PAGE_USER`, avec `PAGE_WRITABLE` pour RW. |
++| `scratch_phys` | Base physique protégée pendant son initialisation et autorisée sur la scratch. Zéro en dehors de cette fenêtre. |
++| `user_map_target` | VA autorisée au mapping pendant `user_page_alloc()`. Zéro hors transaction. |
++| `user_unmap_target` | Adresse virtuelle autorisée au démappage pendant `user_page_free()`. Zéro hors transaction. |
++| `used_bitmap`, `allocated_bitmap`, `free_frames` | Libre `(0,0)`, réservé `(1,0)`, alloué `(1,1)`. Le compteur mesure les bits libres. La propriété UMM affine l’état alloué. |
++
++Le processeur combine les permissions du PDE et du PTE. WP impose les
++permissions RO aux écritures superviseur. La scratch est dans PDE[1],
++sans droit utilisateur aux deux niveaux. Le PMM peut transmettre une
++frame au-dessus de 4 Mio à la scratch, puisque le VMM écrit sa base
++physique dans un PTE et que le processeur effectue la traduction.
++L’identity mapping conserve l’accès superviseur aux frames basses et
++reste hors du contrôle d’alias dynamiques.
++
++### 4. Fonctions et responsabilités
++
++| Fonction | Rôle et invariant |
++| --- | --- |
++| `valid_user_page()` | Vérifie la plage semi-ouverte et l’alignement sur 4096 octets. |
++| `valid_user_flags()` | Accepte exactement USER ou USER+RW. Le VMM ajoute PRESENT. |
++| `user_page_index()` | Convertit une adresse déjà validée en indice 0–1023. |
++| `user_owned_frame()` | Lit la case validée et masque les bits de permission pour obtenir la base physique. |
++| `user_check_entry()` | Compare CR3, le PDE et le PTE attendus. Masque Accessed dans le PDE, Accessed et Dirty dans le PTE, que le processeur peut modifier. |
++| `user_check_mapping()` | Croise case UMM, allocation PMM, base et droits matériels, puis exclut les autres mappings dynamiques. |
++| `user_owns_frame()` | Protège la frame en cours d’effacement puis les frames présentes dans les cases UMM. Sert au PMM et à la politique des alias kernel. |
++| `user_owns_mapping()` | Vérifie précisément le couple page utilisateur et frame enregistré. |
++| `user_can_map()` | Exige le couple possédé et une autorisation de création en cours sur la VA. |
++| `user_can_unmap()` | Exige simultanément l’adresse autorisée par la transaction et une case possédée. |
++| `user_can_map_scratch()` | Autorise uniquement la base physique non nulle de la transaction en cours. |
++| `user_can_unmap_scratch()` | Autorise le démappage de la scratch pendant la transaction d’initialisation. |
++| `user_zero_frame()` | Armer la garde, mapper en superviseur RW, vérifier, écrire 4096 octets par accès volatil, retirer le PTE, vérifier sa disparition et révoquer la garde. |
++| `user_irq_save()`, `user_irq_restore()` | Sauvegardent EFLAGS, masquent les IRQ pendant la transaction et rétablissent l’IF initial au retour normal. |
++| `user_memory_halt()` | Écrit le motif, la VA, la PA et les entrées PDE/PTE brutes sur VGA puis arrête le noyau. Les images fatales diffusent aussi le motif et terminent QEMU avec leur code dédié. |
++| `user_page_alloc()`, `user_page_free()` | Pilotent les cycles détaillés ci-dessous, avec retour `0` ou erreur récupérable `-1`. |
++| `frame_is_allocated()`, `frame_free()` | Valident plage, alignement, initialisation et deux bits. La libération autorisée efface les deux bits puis incrémente une fois le compteur. Un refus intervient avant mutation. |
++| `vmm_select_table()`, `valid_virtual_page()` | Sélectionnent la table des 4–8 Mio ou celle des 8–12 Mio, puis contrôlent l’alignement pour les mutations. |
++| `valid_page_flags()`, `valid_frame_mapping()` | Imposent des droits compatibles avec la plage. Une page user exige une frame allouée par le PMM et le couple autorisé par l’UMM. Une page kernel ordinaire refuse une frame UMM. |
++| `vmm_map_page()` | Vérifie plage, alignements et politique, puis écrit un PTE seulement si la case est entièrement vide. La scratch exige en plus les droits RW et l’autorisation temporaire. |
++| `vmm_unmap_page()` | Vérifie les autorisations, efface le PTE présent et invalide le TLB avec `invlpg`. La frame reste allouée jusqu’à la libération explicite. `invlpg` est également utilisé à la pose du PTE. |
++| `vmm_get_physical()` | Combine la base du PTE présent et l’offset dans la page. |
++| `vmm_find_dynamic_alias()` | Examine les PTE présents dans les deux tables dynamiques, utilisateur d’abord. Renvoie la première VA correspondante hors de l’éventuelle VA exclue, ou zéro. |
++
++### 5. Cycle d’allocation
++
++1. Valider VA et droits, sauvegarder IF, puis indexer la case. Une case UMM
++   déjà cohérente produit un refus récupérable. Une case possédée dont le
++   PTE a divergé, un PTE présent orphelin ou une scratch résiduelle
++   déclenchent un arrêt diagnostiqué.
++2. Prendre une frame au PMM par son premier emplacement libre. Faute de
++   frame, sortir sans mutation UMM. Une propriété UMM déjà enregistrée
++   sur cette frame signale une incohérence PMM. Chercher ensuite les
++   alias préexistants avant tout effacement. Un alias kernel historique
++   rend ce candidat indisponible pour cet appel et le compteur est
++   restauré. Un alias utilisateur vers la frame annoncée libre est fatal.
++3. Protéger la frame par `scratch_phys`. Installer la scratch,
++   vérifier le PTE/PDE, écrire toute la page à zéro, retirer le PTE et
++   invalider sa traduction. Révoquer `scratch_phys` après vérification.
++   Un échec scratch inattendu est fatal et garde la frame protégée.
++4. Enregistrer la base et les permissions, autoriser cette seule VA et
++   demander le mapping utilisateur. Révoquer aussitôt cette autorisation.
++   En cas de refus, s’assurer qu’aucun mapping dynamique
++   ne référence la frame, annuler la propriété, rendre la frame et
++   restaurer IF. Le test provoque ce trajet avec une entrée logicielle
++   non présente mais non nulle, préservée par le VMM.
++5. Contrôler à nouveau PMM, PTE/PDE et alias avant de rendre la page
++   utilisable à l’appelant et de restaurer IF.
++
++### 6. Cycle de libération
++
++1. Valider la VA et masquer les interruptions. Une case vide sans mapping
++   présent produit un refus. Un mapping orphelin, absent, vers une autre
++   frame, avec des droits inattendus ou avec un alias dynamique déclenche
++   l’arrêt avant la restitution physique.
++2. Autoriser le démappage de cette seule VA. Le VMM efface le PTE et
++   invalide le TLB. Vérifier la case matérielle vide puis révoquer
++   l’autorisation. Un échec avant cette vérification conserve la frame.
++3. Effacer la case UMM puis rendre la frame au PMM et restaurer IF.
++   Un refus PMM à cette étape est fatal. L’effacement des données est
++   effectué à chaque nouvelle attribution UMM.
++
++Le démarrage commence par `cli` et le noyau actuel n’installe ni gestion
++d’IRQ de production ni démarrage de CPU secondaire. La transaction masque
++tout de même les interruptions masquables durant les transitions et
++préserve IF. Le test active IF avec les deux PIC masqués, vérifie IF dans
++la scratch et au retour d’un succès d’allocation, d’un refus et d’une
++libération. Cette protection repose sur l’exécution mono-CPU et sur
++l’absence d’appel mémoire depuis un NMI.
++
++### 7. Suite permanente et scénarios QEMU
++
++`user_test_run()` initialise le heap, conserve un bloc témoin et lance les
++fonctions ci-dessous. `physical()` et `unmapped()` interrogent la traduction.
++`fill()` et `verify_contents()` écrivent ou contrôlent chaque octet.
++`user_test_scratch_active()` observe le PTE et tente la libération PMM et
++les alias pendant l’autorisation. `scratch_clear()` vérifie l’effacement
++du PTE et les gardes après la transaction. `interrupt_flag()` lit EFLAGS et
++`port_read()` sauvegarde les masques restaurés par `test_interrupt_state()`.
++
++| Fonction | Scénarios |
++| --- | --- |
++| `test_pages()` | RW, RO, 4096 octets à zéro, offsets, indépendance de deux pages et réutilisation d’une frame salie. Lance `user_test_mmu()`. |
++| `test_guards()` | Bornes, alignements, bits interdits, doubles opérations, accès directs PMM/VMM, refus d’un remapping direct même avec le bon couple propriétaire et frame, alias nouveaux et scratch. |
++| `test_rollback()` | Alias kernel préexistant vers une frame libre, vérification des octets inchangés, puis échec réel de création du PTE après effacement et vérification des compteurs. |
++| `test_high_frame()` | Retient les frames basses et salit une frame au-dessus de 4 Mio via le VMM. Vérifie que l’UMM récupère cette frame précise en RO et lit 4096 zéros. |
++| `test_exhaustion()` | Force l’échec physique et la récupération après libération. Remplit aussi naturellement les pages disponibles jusqu’à la limite physique ou virtuelle. |
++| `test_cycles()`, `test_interrupt_state()` | 32 cycles avec salissure et contrôle du compteur. Contrôle séparé de l’IF du noyau et de celui de l’appelant. |
++| `test_limits()` | T04 emploie USER_END et conserve les autres bornes. Vérifie séparément le dernier PTE kernel ordinaire, la scratch et la politique à USER_START. |
++| `test_permissions()`, `test_user_restriction()`, `user_test_mmu()` | WP actif au boot. Réutilisent IDT et TSS de test pour une lecture CPL3 réussie sur la page UMM RO, une lecture CPL3 refusée sur un PTE kernel, une écriture CPL0 refusée sur la page RO et une lecture CPL0 de la scratch retirée qui déclenche une faute de page. |
++| `user_test_run()` de l’image fatale | Injecte une corruption unique puis appelle l’UMM. Chaque image doit émettre le diagnostic et s’arrêter à l’endroit attendu. |
++| `protocol()` et entrée de `check_user.py` | Vérifient l’ordre et le contenu du protocole, le nombre de fautes et le code de sortie QEMU. Lancement indépendant pour les deux tailles de RAM et chaque corruption. |
++
++| # | Scénario | 3 Mio | 10 Mio |
++| ---: | --- | --- | --- |
++| 1 | Allocation RW et lecture/écriture | PASS | PASS |
++| 2 | Allocation RO et faute matérielle à l’écriture | PASS | PASS |
++| 3 | Traduction avec offset, y compris le dernier octet | PASS | PASS |
++| 4 | Effacement des 4096 octets | PASS | PASS |
++| 5 | Même frame après salissure | PASS | PASS |
++| 6 | Frame sale au-dessus de 4 Mio | NON EXÉCUTÉ | PASS |
++| 7 | Pages simultanées indépendantes | PASS | PASS |
++| 8 | Adresses hors plage | PASS | PASS |
++| 9 | Adresses non alignées | PASS | PASS |
++| 10 | Flags incorrects | PASS | PASS |
++| 11 | Double allocation | PASS | PASS |
++| 12 | Double libération | PASS | PASS |
++| 13 | Mapping user direct, frame libre, réservée ou allouée hors UMM | PASS | PASS |
++| 14 | Alias kernel/user nouveaux et alias kernel préexistant | PASS | PASS |
++| 15 | Libération PMM directe, y compris pendant la scratch | PASS | PASS |
++| 16 | Démappage direct d’une page utilisateur | PASS | PASS |
++| 17 | Usage direct de la scratch | PASS | PASS |
++| 18 | Épuisement physique et récupération | PASS | PASS |
++| 19 | Épuisement virtuel avec frames physiques libres | NON EXÉCUTÉ | PASS |
++| 20 | Rollback après refus réel du VMM | PASS | PASS |
++| 21 | Compteurs PMM conservés après refus | PASS | PASS |
++| 22 | Scratch absente dans la table et inaccessible à la MMU | PASS | PASS |
++| 23 | Autorisations temporaires révoquées, IF restauré | PASS | PASS |
++| 24 | Intégrité du heap et réutilisation du bloc témoin | PASS | PASS |
++| 25 | Cycles répétés | PASS | PASS |
++| 26a | PTE présent sans propriétaire | PASS | PASS |
++| 26b | PTE manquant pour une case possédée | PASS | PASS |
++| 26c | Droits du PTE corrompus | PASS | PASS |
++| 26d | PTE redirigé vers une autre frame | PASS | PASS |
++| 26e | Alias kernel ajouté par corruption directe d’un PTE | PASS | PASS |
++
++À 3 Mio, la RAM physique de l’invité s’arrête avant 4 Mio. Le scénario 6
++épuise effectivement les frames disponibles en cherchant une candidate
++au-delà de cette adresse. Pour le scénario 19, même le plafond théorique
++au-dessus du premier Mio est de 512 frames à 3 Mio, avant les réservations
++du noyau et du firmware. La table utilisateur contient 1024 cases. Le test
++remplit les cases jusqu’à la dernière frame disponible et observe
++l’échec physique avec au moins une VA libre. À 10 Mio, il remplit les
++1024 cases et vérifie qu’il reste des frames.
++
++Les trois fautes attendues par invité fonctionnel sont contrôlées avec
++CR2 et le code d’erreur dans l’invité, puis comptées par l’hôte. Les cinq
++invités de corruption par taille mémoire sortent avec le code hôte 37
++et sans faute de page. Aucun débogage GDB. Le moniteur QEMU a servi au
++contrôle du démarrage et au diagnostic d’un premier échec avant
++l’entrée du noyau dans l’image fonctionnelle 3 Mio. Le retrait du
++code inaccessible à la liaison de cette seule image de test a permis
++son démarrage. Le même symptôme a été observé pour l’invité kbrk à
++3 Mio après ajout de l’UMM. La même option y conserve tous les scénarios
++historiques et permet le démarrage. Les images fonctionnelles et fatales sont
++construites dans des répertoires distincts.
++
++### 8. Non-régression et consommation
++
++La référence `ba7e79a` a été reconstruite et exécutée dans une copie
++indépendante. Le décompte inclut le contrôle de démarrage et le bloc de
++régressions heap pour chaque taille de RAM. Le marqueur final `HEAP PASS`
++résume chaque invité heap.
++
++| Commande | Référence | Module 6.4.5.8 |
++| --- | --- | --- |
++| `make clean`, `make` | Construction de référence | PASS |
++| `make check` | 1 | PASS, 1 |
++| `make test-pmm` | 6 | PASS, 6 |
++| `make test-vmm` | 10 | PASS, 10 |
++| `make test-heap` | 12 | PASS, 12 |
++| `make test-vmalloc` | 40 | PASS, 40 |
++| `make test-vbrk` | 22 | PASS, 22 |
++| `make test-kbrk` | 46, dont 2 invités fatals | PASS, 46 |
++| `make test-user` | Nouvelle suite | PASS, 2 invités fonctionnels et 10 invités fatals |
++| `make test` | 7 suites, 137 scénarios historiques | PASS, 8 suites et 137 marqueurs historiques correspondants |
++| `git diff --check` | CR en fin de ligne dans le journal QEMU local préexistant | FAIL global sur `build/checks/monitor.txt`. PASS pour les sources, les tests et le rapport. |
++
++Le moniteur du test de démarrage à 10 Mio a relevé `CR0=0x80010011`
++(PG et WP actifs) et `CR2=0`. Aucun symbole indéfini à la liaison et
++l’en-tête ELF est reconnu comme Multiboot.
++
++| Mesure de l’image de production | Référence | Module 6.4.5.8 | Différence |
++| --- | ---: | ---: | ---: |
++| ELF | 33 116 o | 38 160 o | +5 044 o |
++| ISO | 5 308 416 o | 5 312 512 o | +4 096 o |
++| `.bss` | 67 264 o | 75 488 o | +8 224 o |
++| `__kernel_end` | `0x00118000` | `0x0011B000` | +12 288 o, soit 3 frames réservées |
++
++Les métadonnées ajoutent 4096 octets pour la table matérielle,
++4096 pour la table de propriété et 12 pour les trois autorisations.
++`heap_frames[]` contient une case de moins, soit 4 octets économisés.
++Les alignements expliquent l’écart entre les tailles des symboles et
++l’emprise physique réservée par le PMM. La scratch prend une page
++virtuelle hors heap et ne réserve aucune frame physique supplémentaire
++au repos. Le noyau et l’ISO restent sous la limite de 10 000 000 octets.
++Les essais à 3 Mio ont démarré et vérifié la pression mémoire, la
++récupération et l’intégrité du heap avec les nouvelles métadonnées.
++
++### 9. Limites et diff
++
++Ce module gère un seul répertoire de pages sur un seul CPU. Les scans de
++propriété et d’alias sont bornés par les tables statiques. La recherche
++d’alias repose sur les deux tables dynamiques du noyau et sur les API
++VMM qui les modifient. Une corruption arbitraire du noyau reste hors de
++ces garanties. La protection des transitions repose sur IF et exclut
++la réentrance NMI. La mémoire reste accessible au superviseur via
++l’identity mapping sous 4 Mio. Ce module fournit une API d’allocation à
++une VA choisie, sans sélection automatique d’une autre VA.
++
++Un alias kernel préexistant sur la première frame PMM libre entraîne un
++refus récupérable. Tant que le propriétaire de cet alias le conserve,
++les tentatives UMM peuvent donc rencontrer la même frame et échouer,
++même si d’autres frames sont libres. Ce choix conserve l’ordre
++d’allocation PMM et évite de retirer un mapping kernel étranger.
++
++Le [diff final](KFS3-6.4.5.8.patch) part de `ba7e79a` et inclut les
++changements locaux retenus, les nouveaux fichiers et ce rapport.
++Les fichiers générés de `build/` et le fichier de patch lui-même en
++sont exclus. Aucun commit ni push.
++
++---
++
+ # Refactorisation KFS2
+ 
+ ## Organisation actuelle de KFS3
+diff --git a/src/arch/i386/boot.asm b/src/arch/i386/boot.asm
+index 67c1c6a..f6d6517 100644
+--- a/src/arch/i386/boot.asm
++++ b/src/arch/i386/boot.asm
+@@ -69,8 +69,8 @@ paging_enable:
+     mov cr3, eax           ; Charger CR3
+ 
+     mov eax, cr0           ; Lire CR0
+-    or eax, 0x80000000     ; Activer PG (bit 31)
+-    mov cr0, eax           ; Activer la pagination
++    or eax, 0x80010000     ; Activer PG (31) et WP (16)
++    mov cr0, eax           ; Appliquer PG et WP
+ 
+     ret
+ 
+diff --git a/src/kernel/kernel.c b/src/kernel/kernel.c
+index 5bfad91..6819af1 100644
+--- a/src/kernel/kernel.c
++++ b/src/kernel/kernel.c
+@@ -26,7 +26,8 @@ extern void vmalloc_test_run(void) __attribute__((noreturn));
+ extern void vmalloc_test_boot_failure(void) __attribute__((noreturn));
+ #endif
+ 
+-#if defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
++#if defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST) || \
++    defined(USER_TEST) || defined(USER_FATAL_TEST)
+ #include "tests/common/kernel_test_output.h"
+ #endif
+ 
+@@ -34,6 +35,10 @@ extern void vmalloc_test_boot_failure(void) __attribute__((noreturn));
+ extern void brk_test_run(void) __attribute__((noreturn));
+ #endif
+ 
++#if defined(USER_TEST) || defined(USER_FATAL_TEST)
++extern void user_test_run(void) __attribute__((noreturn));
++#endif
++
+ #define MULTIBOOT_BOOTLOADER_MAGIC 0x2BADB002u
+ 
+ extern void paging_enable(uint32_t directory_phys);
+@@ -47,7 +52,8 @@ static void __attribute__((noreturn)) kernel_halt(void)
+     heap_test_port(0xf4, 0x11);
+ #elif defined(VMALLOC_TEST)
+     vmalloc_test_boot_failure();
+-#elif defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
++#elif defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST) || \
++    defined(USER_TEST) || defined(USER_FATAL_TEST)
+     test_report("KERNEL TEST FAIL\n");
+     test_exit(0x11);
+ #endif
+@@ -148,6 +154,8 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
+     brk_test_run();
+ #elif defined(VMM_TEST)
+     vmm_test_run();
++#elif defined(USER_TEST) || defined(USER_FATAL_TEST)
++    user_test_run();
+ #else
+     if (vmm_test_basic() != 0)
+         kernel_halt();
+diff --git a/src/memory/heap/heap.h b/src/memory/heap/heap.h
+index b5e1474..865cfbd 100644
+--- a/src/memory/heap/heap.h
++++ b/src/memory/heap/heap.h
+@@ -1,11 +1,12 @@
+ #ifndef HEAP_H
+ #define HEAP_H
+ 
++#include "memory/paging/paging.h"
+ #include <stdint.h>
+ #include <stddef.h>
+ 
+ #define HEAP_START 0x00600000u
+-#define HEAP_END   0x00800000u
++#define HEAP_END SCRATCH_PAGE
+ 
+ int heap_init(void);
+ int heap_is_ready(void);
+diff --git a/src/memory/paging/paging.c b/src/memory/paging/paging.c
+index 7dd8bbd..483d18a 100644
+--- a/src/memory/paging/paging.c
++++ b/src/memory/paging/paging.c
+@@ -1,9 +1,7 @@
+-
+ #include "paging.h"
+ 
+ #include <stdint.h>
+ 
+-/* Tables statiques, alignees sur 4 Kio. */
+ static uint32_t page_directory[PAGE_ENTRIES]
+     __attribute__((aligned(PAGE_SIZE)));
+ 
+@@ -13,19 +11,19 @@ static uint32_t first_page_table[PAGE_ENTRIES]
+ static uint32_t second_page_table[PAGE_ENTRIES]
+     __attribute__((aligned(PAGE_SIZE)));
+ 
++static uint32_t user_page_table[PAGE_ENTRIES]
++    __attribute__((aligned(PAGE_SIZE)));
++
+ int paging_prepare(void)
+ {
+     uint32_t i;
+ 
+-    /*
+-     * Fonction a appeler uniquement avant
+-     * l'activation de la pagination.
+-     */
+     for (i = 0; i < PAGE_ENTRIES; ++i)
+     {
+         page_directory[i] = 0;
+         first_page_table[i] = 0;
+         second_page_table[i] = 0;
++        user_page_table[i] = 0;
+     }
+ 
+     /* Identity mapping des 4 premiers Mio. */
+@@ -37,21 +35,26 @@ int paging_prepare(void)
+             PAGE_WRITABLE;
+     }
+ 
+-    /* PDE[0] : identity mapping. */
++    /* Identity mapping kernel. */
+     page_directory[0] =
+         (uint32_t)(uintptr_t)first_page_table |
+         PAGE_PRESENT |
+         PAGE_WRITABLE;
+ 
+-    /*
+-     * PDE[1] : deuxieme table presente,
+-     * mais aucune page virtuelle mappee.
+-     */
++    /* Memoire dynamique kernel. */
+     page_directory[1] =
+         (uint32_t)(uintptr_t)second_page_table |
+         PAGE_PRESENT |
+         PAGE_WRITABLE;
+ 
++    /* Espace utilisateur. */
++    page_directory[2] =
++        (uint32_t)(uintptr_t)user_page_table |
++        PAGE_PRESENT |
++        PAGE_WRITABLE |
++        PAGE_USER;
++
++    /* Verification des alignements. */
+     if (((uintptr_t)page_directory & 0xFFFu) != 0)
+         return -1;
+ 
+@@ -61,6 +64,10 @@ int paging_prepare(void)
+     if (((uintptr_t)second_page_table & 0xFFFu) != 0)
+         return -1;
+ 
++    if (((uintptr_t)user_page_table & 0xFFFu) != 0)
++        return -1;
++
++    /* Verification des PDE. */
+     if (page_directory[0] !=
+         ((uint32_t)(uintptr_t)first_page_table | 3u))
+         return -1;
+@@ -69,6 +76,11 @@ int paging_prepare(void)
+         ((uint32_t)(uintptr_t)second_page_table | 3u))
+         return -1;
+ 
++    if (page_directory[2] !=
++        ((uint32_t)(uintptr_t)user_page_table | 7u))
++        return -1;
++
++    /* Verification de l'identity mapping. */
+     if (first_page_table[0] != 0x00000003u)
+         return -1;
+ 
+@@ -84,6 +96,13 @@ int paging_prepare(void)
+     if (second_page_table[0] != 0u)
+         return -1;
+ 
++    /* L'espace utilisateur doit etre vide. */
++    for (i = 0; i < PAGE_ENTRIES; ++i)
++    {
++        if (user_page_table[i] != 0u)
++            return -1;
++    }
++
+     return 0;
+ }
+ 
+@@ -96,3 +115,8 @@ uint32_t *paging_vmm_table(void)
+ {
+     return second_page_table;
+ }
++
++uint32_t *paging_user_table(void)
++{
++    return user_page_table;
++}
+diff --git a/src/memory/paging/paging.h b/src/memory/paging/paging.h
+index 7e798ba..a9133d9 100644
+--- a/src/memory/paging/paging.h
++++ b/src/memory/paging/paging.h
+@@ -6,7 +6,6 @@
+ 
+ #define PAGE_SIZE       4096u
+ #define PAGE_ENTRIES    1024u
+-
+ #define PAGE_PRESENT    0x001u
+ #define PAGE_WRITABLE   0x002u
+ #define PAGE_USER       0x004u
+@@ -14,9 +13,14 @@
+ #define VMM_START       0x00400000u
+ #define VMM_END         0x00800000u
+ 
++#define SCRATCH_PAGE    (VMM_END - PAGE_SIZE)
++#define USER_START      VMM_END
++#define USER_END        0x00C00000u
++
+ int paging_prepare(void);
+ 
+ uint32_t paging_directory_phys(void);
+ uint32_t *paging_vmm_table(void);
++uint32_t *paging_user_table(void);
+ 
+ #endif
+diff --git a/src/memory/pmm/pmm.c b/src/memory/pmm/pmm.c
+index 0a73734..44566c8 100644
+--- a/src/memory/pmm/pmm.c
++++ b/src/memory/pmm/pmm.c
+@@ -1,5 +1,6 @@
+ 
+ #include "pmm.h"
++#include "memory/user/user_memory.h"
+ 
+ #include <stdint.h>
+ #include <stddef.h>
+@@ -253,14 +254,15 @@ int frame_is_allocated(uint32_t phys_addr)
+         phys_addr >= PMM_PHYS_LIMIT)
+         return 0;
+ 
+-    return bit_get(allocated_bitmap, phys_addr / PMM_PAGE_SIZE);
++    return bit_get(allocated_bitmap, phys_addr / PMM_PAGE_SIZE) &&
++           bit_get(used_bitmap, phys_addr / PMM_PAGE_SIZE);
+ }
+ 
+ int frame_free(uint32_t phys_addr)
+ {
+     uint32_t index;
+ 
+-    if (!frame_is_allocated(phys_addr))
++    if (!frame_is_allocated(phys_addr) || user_owns_frame(phys_addr))
+         return -1;
+ 
+     index = phys_addr / PMM_PAGE_SIZE;
+diff --git a/src/memory/vmm/vmm.c b/src/memory/vmm/vmm.c
+index 41df48c..0e8c53a 100644
+--- a/src/memory/vmm/vmm.c
++++ b/src/memory/vmm/vmm.c
+@@ -1,16 +1,27 @@
+-
+ #include "vmm.h"
+ #include "memory/paging/paging.h"
+-
++#include "memory/user/user_memory.h"
++#include "memory/pmm/pmm.h"
+ #include <stdint.h>
+ 
++static uint32_t *vmm_select_table(uint32_t virt)
++{
++    if (virt >= VMM_START && virt < VMM_END)
++        return paging_vmm_table();
++
++    if (virt >= USER_START && virt < USER_END)
++        return paging_user_table();
++
++    return 0;
++}
++
+ /*
+  * Verifie qu'une adresse appartient a la
+  * zone reservee au VMM et est alignee.
+  */
+ static int valid_virtual_page(uint32_t virt)
+ {
+-    if (virt < VMM_START || virt >= VMM_END)
++    if (vmm_select_table(virt) == 0)
+         return 0;
+ 
+     if (virt % PAGE_SIZE != 0u)
+@@ -19,6 +30,35 @@ static int valid_virtual_page(uint32_t virt)
+     return 1;
+ }
+ 
++static int valid_page_flags(uint32_t virt, uint32_t flags)
++{
++    if (flags & ~(PAGE_WRITABLE | PAGE_USER))
++        return 0;
++
++    if (virt >= VMM_START && virt < VMM_END)
++        return (flags & PAGE_USER) == 0u;
++
++    if (virt >= USER_START && virt < USER_END)
++        return (flags & PAGE_USER) != 0u;
++
++    return 0;
++}
++
++static int valid_frame_mapping(uint32_t virt, uint32_t phys)
++{
++    if (virt >= USER_START && virt < USER_END)
++    {
++        if (!frame_is_allocated(phys))
++            return 0;
++
++        return user_can_map(virt, phys);
++    }
++
++    if (user_owns_frame(phys))
++        return 0;
++
++    return 1;
++}
+ /*
+  * Cree un mapping virtuel vers une frame
+  * physique deja connue.
+@@ -38,23 +78,27 @@ int vmm_map_page(uint32_t virt,
+     if (phys % PAGE_SIZE != 0u)
+         return -1;
+ 
+-    if (flags & ~(PAGE_WRITABLE))
++    if (!valid_page_flags(virt, flags))
+         return -1;
+ 
+-    table = paging_vmm_table();
++    if (virt == SCRATCH_PAGE)
++    {
++        if (flags != PAGE_WRITABLE || !user_can_map_scratch(phys) ||
++            !frame_is_allocated(phys))
++            return -1;
++    }
++    else if (!valid_frame_mapping(virt, phys))
++        return -1;
++
++    table = vmm_select_table(virt);
+ 
+     index = (virt >> 12) & 0x3FFu;
+ 
+-    /* Ne jamais ecraser un mapping existant. */
+     if (table[index] != 0u)
+         return -1;
+ 
+-    table[index] =
+-        phys |
+-        flags |
+-        PAGE_PRESENT;
++    table[index] = phys | flags | PAGE_PRESENT;
+ 
+-    /* Invalider la traduction mise en cache. */
+     __asm__ volatile (
+         "invlpg (%0)"
+         :
+@@ -77,7 +121,13 @@ int vmm_unmap_page(uint32_t virt)
+     if (!valid_virtual_page(virt))
+         return -1;
+ 
+-    table = paging_vmm_table();
++    if (virt == SCRATCH_PAGE && !user_can_unmap_scratch())
++        return -1;
++
++    if (virt >= USER_START && virt < USER_END && !user_can_unmap(virt))
++        return -1;
++
++    table = vmm_select_table(virt);
+ 
+     index = (virt >> 12) & 0x3FFu;
+ 
+@@ -95,7 +145,6 @@ int vmm_unmap_page(uint32_t virt)
+ 
+     return 0;
+ }
+-
+ /*
+  * Retrouve l'adresse physique correspondant
+  * a une adresse virtuelle.
+@@ -113,10 +162,10 @@ int vmm_get_physical(uint32_t virt,
+     if (phys == 0)
+         return -1;
+ 
+-    if (virt < VMM_START || virt >= VMM_END)
+-        return -1;
++    table = vmm_select_table(virt);
+ 
+-    table = paging_vmm_table();
++    if (table == 0)
++        return -1;
+ 
+     index = (virt >> 12) & 0x3FFu;
+     offset = virt & 0xFFFu;
+@@ -130,3 +179,22 @@ int vmm_get_physical(uint32_t virt,
+ 
+     return 0;
+ }
++
++
++/* Check only dynamic tables. The boot identity mapping is supervisor-only. */
++uint32_t vmm_find_dynamic_alias(uint32_t phys, uint32_t except)
++{
++    for (uint32_t page = 0u; page < 2u * PAGE_ENTRIES; ++page)
++    {
++        /* Report user aliases before kernel aliases. */
++        uint32_t virt = page < PAGE_ENTRIES ? USER_START + page * PAGE_SIZE :
++                        VMM_START + (page - PAGE_ENTRIES) * PAGE_SIZE;
++        uint32_t mapped;
++
++        if (virt != except && vmm_get_physical(virt, &mapped) == 0 &&
++            mapped == phys)
++            return virt;
++    }
++
++    return 0u;
++}
+diff --git a/src/memory/vmm/vmm.h b/src/memory/vmm/vmm.h
+index e42a9b8..bac6019 100644
+--- a/src/memory/vmm/vmm.h
++++ b/src/memory/vmm/vmm.h
+@@ -12,6 +12,7 @@ int vmm_unmap_page(uint32_t virt);
+ 
+ int vmm_get_physical(uint32_t virt,
+                      uint32_t *phys);
++uint32_t vmm_find_dynamic_alias(uint32_t phys, uint32_t except);
+ int vmm_test_basic(void);
+ int vmm_test_duplicate(void);
+ #endif
+diff --git a/src/tests/vmm/vmm_test_runner.c b/src/tests/vmm/vmm_test_runner.c
+index 5541f4a..8b4216d 100644
+--- a/src/tests/vmm/vmm_test_runner.c
++++ b/src/tests/vmm/vmm_test_runner.c
+@@ -130,7 +130,7 @@ static int test_alignment(void)
+ 
+ static int test_limits(void)
+ {
+-    const uint32_t invalid[] = {VMM_START - PAGE_SIZE, VMM_END, 0xfffff000u};
++    const uint32_t invalid[] = {VMM_START - PAGE_SIZE, USER_END, 0xfffff000u};
+     uint32_t phys = frame_alloc();
+     uint32_t translated;
+     unsigned i;
+@@ -144,8 +144,14 @@ static int test_limits(void)
+             vmm_get_physical(invalid[i], &translated) == 0)
+             return -1;
+     }
+-    if (vmm_map_page(VMM_END - PAGE_SIZE, phys, 0) != 0 ||
+-        vmm_unmap_page(VMM_END - PAGE_SIZE) != 0)
++    if (vmm_map_page(SCRATCH_PAGE - PAGE_SIZE, phys, 0) != 0 ||
++        vmm_unmap_page(SCRATCH_PAGE - PAGE_SIZE) != 0 ||
++        vmm_map_page(SCRATCH_PAGE, phys, PAGE_WRITABLE) == 0 ||
++        vmm_unmap_page(SCRATCH_PAGE) == 0 ||
++        vmm_map_page(USER_START, phys, PAGE_WRITABLE) == 0 ||
++        vmm_map_page(USER_START, phys, PAGE_USER) == 0 ||
++        vmm_unmap_page(USER_START) == 0 ||
++        vmm_get_physical(USER_START, &translated) == 0)
+         return -1;
+     return frame_free(phys);
+ }
+@@ -239,7 +245,7 @@ static void enable_user_probe(void)
+     __asm__ volatile ("lgdt %0; ltr %%ax" :: "m"(gdtr), "a"(0x38u) : "memory");
+ }
+ 
+-static int test_user_restriction(uint32_t virt)
++static int test_user_restriction(uint32_t virt, uint32_t user_readable)
+ {
+     uint32_t *directory = active_directory();
+     uint32_t *identity = (uint32_t *)(uintptr_t)(directory[0] & 0xfffff000u);
+@@ -262,7 +268,7 @@ static int test_user_restriction(uint32_t virt)
+     __asm__ volatile ("invlpg (%0); invlpg (%1)" :: "r"(code), "r"(virt) : "memory");
+     /* Positive control: CPL 3 can read the dedicated user page. */
+     arm_fault(vmm_test_user_ip, 0);
+-    vmm_test_enter_user(code);
++    vmm_test_enter_user(user_readable ? user_readable : code);
+     valid = fault_count == 0;
+     arm_fault(vmm_test_user_ip, 0);
+     vmm_test_enter_user(virt);
+@@ -281,30 +287,34 @@ static int test_permissions(void)
+ {
+     const uint32_t virt = VMM_START;
+     volatile uint32_t *ptr = (volatile uint32_t *)(uintptr_t)virt;
+-    uint32_t phys = frame_alloc();
++    uint32_t phys;
+     uint32_t cr0;
+     int valid;
+ 
++    /* La protection doit etre deja active depuis paging_enable(). */
++    __asm__ volatile ("mov %%cr0, %0" : "=r"(cr0));
++    if (!(cr0 & CR0_WP))
++        return -1;
++
++    phys = frame_alloc();
+     if (!phys || vmm_map_page(virt, phys, PAGE_USER) == 0 ||
+         vmm_map_page(virt, phys, PAGE_WRITABLE) != 0)
+         return -1;
+     valid = (paging_vmm_table()[0] & PTE_FLAGS) == (PAGE_PRESENT | PAGE_WRITABLE);
+     *ptr = 0x12345678u;
++    valid = valid && *ptr == 0x12345678u;
+     if (vmm_unmap_page(virt) != 0 || vmm_map_page(virt, phys, 0) != 0)
+         return -1;
+     valid = valid && (paging_vmm_table()[0] & PTE_FLAGS) == PAGE_PRESENT &&
+             (active_directory()[1] & PTE_FLAGS) == (PAGE_PRESENT | PAGE_WRITABLE) &&
+             *ptr == 0x12345678u;
+ 
+-    __asm__ volatile ("mov %%cr0, %0" : "=r"(cr0));
+-    __asm__ volatile ("mov %0, %%cr0" :: "r"(cr0 | CR0_WP) : "memory");
+     arm_fault(vmm_test_write_ip, vmm_test_write_resume);
+     vmm_test_write(virt);
+     if (!check_fault(virt, PF_PRESENT | PF_WRITE) || *ptr != 0x12345678u)
+         valid = 0;
+-    __asm__ volatile ("mov %0, %%cr0" :: "r"(cr0) : "memory");
+ 
+-    if (!test_user_restriction(virt))
++    if (!test_user_restriction(virt, 0u))
+         valid = 0;
+     if (vmm_unmap_page(virt) != 0 || frame_free(phys) != 0)
+         return -1;
+@@ -332,6 +342,29 @@ static int test_unmapped_fault(void)
+     return frame_free(phys);
+ }
+ 
++#ifdef USER_TEST
++/* Reuse the hardware probes and their precise CR2/error-code checks. */
++int user_test_mmu(uint32_t ro)
++{
++    uint32_t phys = frame_alloc();
++    int valid;
++
++    if (!phys || vmm_map_page(VMM_START, phys, PAGE_WRITABLE) != 0)
++        return 0;
++
++    install_fault_handler();
++    valid = test_user_restriction(VMM_START, ro);
++    arm_fault(vmm_test_write_ip, vmm_test_write_resume);
++    vmm_test_write(ro);
++    valid = check_fault(ro, PF_PRESENT | PF_WRITE) && valid;
++    arm_fault(vmm_test_read_ip, vmm_test_read_resume);
++    vmm_test_read(SCRATCH_PAGE);
++    valid = check_fault(SCRATCH_PAGE, 0u) && valid;
++
++    return vmm_unmap_page(VMM_START) == 0 && frame_free(phys) == 0 && valid;
++}
++#endif
++
+ static int table_empty(void)
+ {
+     unsigned i;
+diff --git a/src/memory/user/user_memory.c b/src/memory/user/user_memory.c
+new file mode 100644
+index 0000000..8ea3b61
+--- /dev/null
++++ b/src/memory/user/user_memory.c
+@@ -0,0 +1,286 @@
++#include "user_memory.h"
++#include "drivers/vga/vga.h"
++#include "memory/paging/paging.h"
++#include "memory/pmm/pmm.h"
++#include "memory/vmm/vmm.h"
++
++#ifdef USER_FATAL_TEST
++#include "tests/common/kernel_test_output.h"
++#endif
++
++#ifdef USER_TEST
++extern void user_test_scratch_active(uint32_t phys);
++#endif
++
++#define USER_PAGE_COUNT ((USER_END - USER_START) / PAGE_SIZE)
++#define FRAME_MASK      (~(PAGE_SIZE - 1u))
++#define PAGE_ACCESSED   0x020u
++#define PAGE_DIRTY      0x040u
++#define EFLAGS_IF       0x200u
++
++/* A nonzero slot stores the physical base and the requested PTE permissions. */
++static uint32_t user_frames[USER_PAGE_COUNT];
++static uint32_t user_map_target;
++static uint32_t user_unmap_target;
++static uint32_t scratch_phys;
++
++static void __attribute__((noreturn)) user_memory_halt(const char *reason,
++                                                       uint32_t virt,
++                                                       uint32_t phys)
++{
++    const uint32_t *directory = (const uint32_t *)(uintptr_t)paging_directory_phys();
++    const uint32_t *table = virt >= USER_START ? paging_user_table() : paging_vmm_table();
++
++    vga_put_text_color("UMM FATAL", 0u, VGA_LIGHT_RED);
++    vga_put_text_color(reason, 80u, VGA_LIGHT_RED);
++    vga_print_hex_color("VA ", virt, 2u, VGA_LIGHT_RED);
++    vga_print_hex_color("PA ", phys, 3u, VGA_LIGHT_RED);
++    vga_print_hex_color("PDE ", directory[virt >> 22], 4u, VGA_LIGHT_RED);
++    vga_print_hex_color("PTE ", table[(virt >> 12) & (PAGE_ENTRIES - 1u)],
++                        5u, VGA_LIGHT_RED);
++#ifdef USER_FATAL_TEST
++    test_report("UMM FATAL: ");
++    test_report(reason);
++    test_report("\n");
++    test_exit(0x12);
++#endif
++    for (;;)
++        __asm__ volatile ("cli; hlt" ::: "memory");
++}
++
++/* One CPU. Keep the whole ownership transaction indivisible to IRQ handlers. */
++static uint32_t user_irq_save(void)
++{
++    uint32_t flags;
++
++    __asm__ volatile ("pushfl; cli; popl %0" : "=r"(flags) :: "memory");
++    return flags;
++}
++
++static void user_irq_restore(uint32_t flags)
++{
++    if (flags & EFLAGS_IF)
++        __asm__ volatile ("sti" ::: "memory");
++    else
++        __asm__ volatile ("" ::: "memory");
++}
++
++static int valid_user_page(uint32_t virt)
++{
++    return virt >= USER_START && virt < USER_END && virt % PAGE_SIZE == 0u;
++}
++
++static int valid_user_flags(uint32_t flags)
++{
++    return flags == PAGE_USER || flags == (PAGE_USER | PAGE_WRITABLE);
++}
++
++static uint32_t user_page_index(uint32_t virt)
++{
++    return (virt - USER_START) / PAGE_SIZE;
++}
++
++static uint32_t user_owned_frame(uint32_t virt)
++{
++    if (!valid_user_page(virt))
++        return 0u;
++
++    return user_frames[user_page_index(virt)] & FRAME_MASK;
++}
++
++static int user_check_entry(uint32_t virt, const uint32_t *table, uint32_t entry)
++{
++    const uint32_t *directory = (const uint32_t *)(uintptr_t)paging_directory_phys();
++    uint32_t pde = (uint32_t)(uintptr_t)table | PAGE_PRESENT | PAGE_WRITABLE |
++                   (entry & PAGE_USER);
++    uint32_t cr3;
++    uint32_t index = (virt >> 12) & (PAGE_ENTRIES - 1u);
++
++    __asm__ volatile ("mov %%cr3, %0" : "=r"(cr3));
++    return cr3 == paging_directory_phys() &&
++           (directory[virt >> 22] & ~PAGE_ACCESSED) == pde &&
++           (table[index] & ~(PAGE_ACCESSED | PAGE_DIRTY)) == entry;
++}
++
++static int user_check_mapping(uint32_t virt)
++{
++    uint32_t phys = user_owned_frame(virt);
++
++    return phys != 0u && frame_is_allocated(phys) &&
++           user_check_entry(virt, paging_user_table(),
++                            user_frames[user_page_index(virt)] | PAGE_PRESENT) &&
++           !vmm_find_dynamic_alias(phys, virt);
++}
++
++int user_owns_frame(uint32_t phys)
++{
++    if (phys == 0u || phys % PAGE_SIZE != 0u)
++        return 0;
++
++    if (scratch_phys == phys)
++        return 1;
++
++    for (uint32_t i = 0; i < USER_PAGE_COUNT; ++i)
++    {
++        if ((user_frames[i] & FRAME_MASK) == phys)
++            return 1;
++    }
++    return 0;
++}
++
++int user_owns_mapping(uint32_t virt, uint32_t phys)
++{
++    return phys != 0u && user_owned_frame(virt) == phys;
++}
++
++int user_can_map(uint32_t virt, uint32_t phys)
++{
++    return user_map_target == virt && user_owns_mapping(virt, phys);
++}
++
++int user_can_unmap(uint32_t virt)
++{
++    return user_unmap_target == virt && user_owned_frame(virt) != 0u;
++}
++
++int user_can_map_scratch(uint32_t phys)
++{
++    return phys != 0u && scratch_phys == phys;
++}
++
++int user_can_unmap_scratch(void)
++{
++    return scratch_phys != 0u;
++}
++
++static void user_zero_frame(uint32_t phys)
++{
++    volatile uint8_t *ptr = (volatile uint8_t *)(uintptr_t)SCRATCH_PAGE;
++
++    scratch_phys = phys;
++    if (vmm_map_page(SCRATCH_PAGE, phys, PAGE_WRITABLE) != 0 ||
++        !user_check_entry(SCRATCH_PAGE, paging_vmm_table(),
++                          phys | PAGE_PRESENT | PAGE_WRITABLE))
++        user_memory_halt("scratch map", SCRATCH_PAGE, phys);
++
++#ifdef USER_TEST
++    user_test_scratch_active(phys);
++#endif
++    for (uint32_t i = 0; i < PAGE_SIZE; ++i)
++        ptr[i] = 0u;
++
++    if (vmm_unmap_page(SCRATCH_PAGE) != 0 ||
++        !user_check_entry(SCRATCH_PAGE, paging_vmm_table(), 0u))
++        user_memory_halt("scratch unmap", SCRATCH_PAGE, phys);
++    scratch_phys = 0u;
++}
++
++int user_page_alloc(uint32_t virt, uint32_t flags)
++{
++    uint32_t irq_flags;
++    uint32_t index;
++    uint32_t phys;
++    uint32_t entry;
++    uint32_t alias;
++    int mapped;
++    int result = -1;
++
++    if (!valid_user_page(virt) || !valid_user_flags(flags))
++        return -1;
++
++    irq_flags = user_irq_save();
++    index = user_page_index(virt);
++    entry = paging_user_table()[index];
++    if (user_frames[index] != 0u)
++    {
++        if (!user_check_mapping(virt))
++            user_memory_halt("invalid owned mapping", virt, user_owned_frame(virt));
++        goto done;
++    }
++    if (entry & PAGE_PRESENT)
++        user_memory_halt("unowned user mapping", virt, entry & FRAME_MASK);
++    if (scratch_phys != 0u || user_map_target != 0u || user_unmap_target != 0u ||
++        paging_vmm_table()[PAGE_ENTRIES - 1u] != 0u)
++        user_memory_halt("stale authorization or scratch", virt, scratch_phys);
++
++    phys = frame_alloc();
++    if (phys == 0u)
++        goto done;
++    if (user_owns_frame(phys))
++        user_memory_halt("PMM returned owned frame", virt, phys);
++
++    /* A historical kernel mapping may reference even a free PMM frame. */
++    alias = vmm_find_dynamic_alias(phys, 0u);
++    if (alias >= USER_START)
++        user_memory_halt("user alias to free frame", alias, phys);
++    if (alias != 0u)
++    {
++        if (frame_free(phys) != 0)
++            user_memory_halt("aliased candidate rollback", virt, phys);
++        goto done;
++    }
++
++    user_zero_frame(phys);
++    user_frames[index] = phys | flags;
++    user_map_target = virt;
++    mapped = vmm_map_page(virt, phys, flags);
++    user_map_target = 0u;
++    if (mapped != 0)
++    {
++        if (vmm_find_dynamic_alias(phys, 0u))
++            user_memory_halt("mapped frame after failure", virt, phys);
++        user_frames[index] = 0u;
++        if (frame_free(phys) != 0)
++            user_memory_halt("mapping rollback", virt, phys);
++        goto done;
++    }
++
++    if (!user_check_mapping(virt))
++        user_memory_halt("invalid new mapping", virt, phys);
++    result = 0;
++
++done:
++    user_irq_restore(irq_flags);
++    return result;
++}
++
++int user_page_free(uint32_t virt)
++{
++    uint32_t irq_flags;
++    uint32_t phys;
++    uint32_t index;
++
++    if (!valid_user_page(virt))
++        return -1;
++
++    irq_flags = user_irq_save();
++    index = user_page_index(virt);
++    phys = user_owned_frame(virt);
++    if (user_frames[index] == 0u)
++    {
++        uint32_t entry = paging_user_table()[index];
++
++        if (entry & PAGE_PRESENT)
++            user_memory_halt("unowned user mapping", virt, entry & FRAME_MASK);
++        user_irq_restore(irq_flags);
++        return -1;
++    }
++
++    if (!user_check_mapping(virt))
++        user_memory_halt("invalid owned mapping", virt, phys);
++    if (scratch_phys != 0u || user_map_target != 0u || user_unmap_target != 0u ||
++        paging_vmm_table()[PAGE_ENTRIES - 1u] != 0u)
++        user_memory_halt("stale authorization or scratch", virt, phys);
++
++    user_unmap_target = virt;
++    if (vmm_unmap_page(virt) != 0 || paging_user_table()[index] != 0u)
++        user_memory_halt("user unmap", virt, phys);
++    user_unmap_target = 0u;
++
++    user_frames[index] = 0u;
++    if (frame_free(phys) != 0)
++        user_memory_halt("frame release", virt, phys);
++
++    user_irq_restore(irq_flags);
++    return 0;
++}
+diff --git a/src/memory/user/user_memory.h b/src/memory/user/user_memory.h
+new file mode 100644
+index 0000000..04d9f98
+--- /dev/null
++++ b/src/memory/user/user_memory.h
+@@ -0,0 +1,15 @@
++#ifndef USER_MEMORY_H
++#define USER_MEMORY_H
++
++#include <stdint.h>
++
++int user_page_alloc(uint32_t virt, uint32_t flags);
++int user_page_free(uint32_t virt);
++/* Guards used by the PMM and VMM. */
++int user_owns_mapping(uint32_t virt, uint32_t phys);
++int user_owns_frame(uint32_t phys);
++int user_can_map(uint32_t virt, uint32_t phys);
++int user_can_unmap(uint32_t virt);
++int user_can_map_scratch(uint32_t phys);
++int user_can_unmap_scratch(void);
++#endif
+diff --git a/src/tests/user/user_fatal_test.c b/src/tests/user/user_fatal_test.c
+new file mode 100644
+index 0000000..51a2ed0
+--- /dev/null
++++ b/src/tests/user/user_fatal_test.c
+@@ -0,0 +1,38 @@
++#include "memory/paging/paging.h"
++#include "memory/pmm/pmm.h"
++#include "memory/user/user_memory.h"
++#include "tests/common/kernel_test_output.h"
++
++void user_test_run(void)
++{
++    uint32_t *table = paging_user_table();
++
++#if USER_FATAL_TEST == 1
++    uint32_t phys = frame_alloc();
++
++    TEST_REQUIRE(phys != 0u);
++    TEST_START("UNOWNED");
++    table[0] = phys | PAGE_PRESENT | PAGE_USER;
++    user_page_alloc(USER_START, PAGE_USER);
++#else
++    TEST_REQUIRE(user_page_alloc(USER_START, PAGE_USER) == 0);
++#if USER_FATAL_TEST == 2
++    TEST_START("MISSING");
++    table[0] = 0u;
++#elif USER_FATAL_TEST == 3
++    TEST_START("PERMISSIONS");
++    table[0] |= PAGE_WRITABLE;
++#elif USER_FATAL_TEST == 4
++    uint32_t phys = frame_alloc();
++
++    TEST_REQUIRE(phys != 0u);
++    TEST_START("WRONG FRAME");
++    table[0] = phys | PAGE_PRESENT | PAGE_USER;
++#elif USER_FATAL_TEST == 5
++    TEST_START("CORRUPT ALIAS");
++    paging_vmm_table()[0] = (table[0] & ~(PAGE_SIZE - 1u)) | PAGE_PRESENT;
++#endif
++    user_page_free(USER_START);
++#endif
++    TEST_REQUIRE(0 && "UMM fatal handler must stop the guest");
++}
+diff --git a/src/tests/user/user_test.c b/src/tests/user/user_test.c
+new file mode 100644
+index 0000000..79df4bd
+--- /dev/null
++++ b/src/tests/user/user_test.c
+@@ -0,0 +1,426 @@
++#include "memory/heap/heap.h"
++#include "memory/paging/paging.h"
++#include "memory/pmm/pmm.h"
++#include "memory/user/user_memory.h"
++#include "memory/vmm/vmm.h"
++#include "tests/common/kernel_test_output.h"
++
++#define USER_RW (PAGE_USER | PAGE_WRITABLE)
++#define USER_PAGES ((USER_END - USER_START) / PAGE_SIZE)
++#define PTE_FLAGS (PAGE_PRESENT | PAGE_USER | PAGE_WRITABLE)
++#define AT(virt) ((volatile uint8_t *)(uintptr_t)(virt))
++
++extern int user_test_mmu(uint32_t ro);
++
++static uint32_t held_frames[PMM_FRAME_COUNT];
++static uint32_t scratch_checks;
++
++static uint32_t physical(uint32_t virt)
++{
++    uint32_t phys;
++
++    TEST_REQUIRE(vmm_get_physical(virt, &phys) == 0);
++    return phys;
++}
++
++static int unmapped(uint32_t virt)
++{
++    uint32_t phys;
++
++    return vmm_get_physical(virt, &phys) != 0;
++}
++
++static void fill(uint32_t virt, uint8_t value)
++{
++    for (uint32_t i = 0u; i < PAGE_SIZE; ++i)
++        AT(virt)[i] = value;
++}
++
++static void verify_contents(uint32_t virt, uint8_t value)
++{
++    for (uint32_t i = 0u; i < PAGE_SIZE; ++i)
++        TEST_REQUIRE(AT(virt)[i] == value);
++}
++
++static uint32_t interrupt_flag(void)
++{
++    uint32_t flags;
++
++    __asm__ volatile ("pushfl; popl %0" : "=r"(flags) :: "memory");
++    return flags & 0x200u;
++}
++
++static uint8_t port_read(uint16_t port)
++{
++    uint8_t value;
++
++    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
++    return value;
++}
++
++static void test_interrupt_state(void)
++{
++    uint8_t master = port_read(0x21u);
++    uint8_t slave = port_read(0xa1u);
++    uint32_t before = pmm_free_count();
++    int allocated;
++    int duplicate;
++    int released;
++    uint32_t after_alloc;
++    uint32_t after_duplicate;
++    uint32_t after_free;
++
++    TEST_START("INTERRUPT STATE");
++    TEST_REQUIRE(!interrupt_flag());
++
++    /* The test guest has no IRQ handlers. Mask both PICs while IF is set. */
++    test_write(0x21u, 0xffu);
++    test_write(0xa1u, 0xffu);
++    __asm__ volatile ("sti" ::: "memory");
++    allocated = user_page_alloc(USER_START, USER_RW);
++    after_alloc = interrupt_flag();
++    duplicate = user_page_alloc(USER_START, USER_RW);
++    after_duplicate = interrupt_flag();
++    released = user_page_free(USER_START);
++    after_free = interrupt_flag();
++    __asm__ volatile ("cli" ::: "memory");
++    test_write(0xa1u, slave);
++    test_write(0x21u, master);
++
++    TEST_REQUIRE(allocated == 0 && duplicate != 0 && released == 0);
++    TEST_REQUIRE(after_alloc && after_duplicate && after_free && !interrupt_flag());
++    TEST_REQUIRE(pmm_free_count() == before);
++    TEST_PASS("INTERRUPT STATE");
++}
++
++/* Invoked only in the functional test image, during the actual authorization. */
++void user_test_scratch_active(uint32_t phys)
++{
++    uint32_t before = pmm_free_count();
++
++    TEST_REQUIRE(!interrupt_flag());
++    TEST_REQUIRE(user_can_map_scratch(phys) && user_can_unmap_scratch());
++    TEST_REQUIRE(!user_can_map_scratch(phys + PAGE_SIZE));
++    TEST_REQUIRE((paging_vmm_table()[PAGE_ENTRIES - 1u] & PTE_FLAGS) ==
++                 (PAGE_PRESENT | PAGE_WRITABLE));
++    TEST_REQUIRE(physical(SCRATCH_PAGE) == phys);
++    TEST_REQUIRE(frame_free(phys) != 0 && pmm_free_count() == before);
++    TEST_REQUIRE(vmm_map_page(VMM_START, phys, PAGE_WRITABLE) != 0);
++    TEST_REQUIRE(vmm_map_page(USER_START, phys, USER_RW) != 0);
++    ++scratch_checks;
++}
++
++static void scratch_clear(uint32_t phys)
++{
++    TEST_REQUIRE(unmapped(SCRATCH_PAGE) &&
++                 paging_vmm_table()[PAGE_ENTRIES - 1u] == 0u);
++    TEST_REQUIRE(!user_can_map_scratch(phys) && !user_can_unmap_scratch());
++    TEST_REQUIRE(!user_can_map(USER_START, phys) && !user_can_unmap(USER_START));
++}
++
++static void test_pages(void)
++{
++    uint32_t rw = USER_START;
++    uint32_t ro = USER_END - PAGE_SIZE;
++    uint32_t phys;
++    uint32_t before = pmm_free_count();
++    uint32_t scratch_before = scratch_checks;
++
++    TEST_START("RW");
++    TEST_REQUIRE(user_page_alloc(rw, USER_RW) == 0);
++    phys = physical(rw);
++    TEST_REQUIRE((paging_user_table()[0] & PTE_FLAGS) == (PAGE_PRESENT | USER_RW));
++    TEST_REQUIRE(user_owns_mapping(rw, phys) && pmm_free_count() == before - 1u);
++    TEST_PASS("RW");
++
++    TEST_START("ZERO 4096");
++    verify_contents(rw, 0u);
++    fill(rw, 0xa5u);
++    verify_contents(rw, 0xa5u);
++    TEST_PASS("ZERO 4096");
++
++    TEST_START("OFFSET");
++    TEST_REQUIRE(physical(rw + 123u) == phys + 123u);
++    TEST_REQUIRE(physical(rw + PAGE_SIZE - 1u) == phys + PAGE_SIZE - 1u);
++    TEST_PASS("OFFSET");
++
++    TEST_START("RO");
++    TEST_REQUIRE(user_page_alloc(ro, PAGE_USER) == 0);
++    TEST_REQUIRE((paging_user_table()[USER_PAGES - 1u] & PTE_FLAGS) ==
++                 (PAGE_PRESENT | PAGE_USER));
++    verify_contents(ro, 0u);
++    TEST_PASS("RO");
++
++    TEST_START("INDEPENDENT");
++    TEST_REQUIRE(physical(ro) != phys && pmm_free_count() == before - 2u);
++    verify_contents(rw, 0xa5u);
++    verify_contents(ro, 0u);
++    TEST_REQUIRE(user_page_free(rw) == 0 && unmapped(rw));
++    verify_contents(ro, 0u);
++    TEST_PASS("INDEPENDENT");
++
++    TEST_START("DIRTY REUSE");
++    TEST_REQUIRE(user_page_alloc(rw, USER_RW) == 0 && physical(rw) == phys);
++    verify_contents(rw, 0u);
++    TEST_PASS("DIRTY REUSE");
++
++    TEST_START("MMU");
++    TEST_REQUIRE(user_test_mmu(ro));
++    TEST_PASS("MMU");
++
++    TEST_START("SCRATCH CLEANUP");
++    TEST_REQUIRE(scratch_checks == scratch_before + 3u);
++    scratch_clear(phys);
++    TEST_REQUIRE(user_page_free(rw) == 0 && user_page_free(ro) == 0);
++    scratch_clear(phys);
++    TEST_REQUIRE(pmm_free_count() == before);
++    TEST_PASS("SCRATCH CLEANUP");
++}
++
++static void test_guards(void)
++{
++    uint32_t virt = USER_START;
++    uint32_t before = pmm_free_count();
++    uint32_t candidate = frame_alloc();
++    uint32_t phys;
++    uint32_t saved;
++
++    TEST_REQUIRE(candidate && frame_free(candidate) == 0);
++    TEST_START("BOUNDS");
++    TEST_REQUIRE(user_page_alloc(USER_START - PAGE_SIZE, USER_RW) != 0);
++    TEST_REQUIRE(user_page_alloc(USER_END, USER_RW) != 0);
++    TEST_REQUIRE(user_page_free(USER_START - PAGE_SIZE) != 0 && user_page_free(USER_END) != 0);
++    TEST_PASS("BOUNDS");
++
++    TEST_START("ALIGNMENT");
++    TEST_REQUIRE(user_page_alloc(virt + 1u, USER_RW) != 0 && user_page_free(virt + 1u) != 0);
++    TEST_PASS("ALIGNMENT");
++
++    TEST_START("FLAGS");
++    TEST_REQUIRE(user_page_alloc(virt, 0u) != 0);
++    TEST_REQUIRE(user_page_alloc(virt, PAGE_WRITABLE) != 0);
++    TEST_REQUIRE(user_page_alloc(virt, PAGE_USER | PAGE_PRESENT) != 0);
++    TEST_REQUIRE(user_page_alloc(virt, PAGE_USER | 0x200u) != 0 && unmapped(virt));
++    TEST_PASS("FLAGS");
++
++    TEST_START("DIRECT USER MAP");
++    TEST_REQUIRE(vmm_map_page(virt, candidate, USER_RW) != 0);
++    TEST_REQUIRE(vmm_map_page(virt, 0x00100000u, USER_RW) != 0);
++    TEST_REQUIRE(frame_alloc() == candidate);
++    TEST_REQUIRE(vmm_map_page(virt, candidate, USER_RW) != 0 && unmapped(virt));
++    TEST_REQUIRE(frame_free(candidate) == 0);
++    TEST_PASS("DIRECT USER MAP");
++
++    TEST_REQUIRE(pmm_free_count() == before && user_page_alloc(virt, USER_RW) == 0);
++    phys = physical(virt);
++    TEST_START("DOUBLE ALLOC");
++    TEST_REQUIRE(user_page_alloc(virt, PAGE_USER) != 0 && physical(virt) == phys);
++    TEST_PASS("DOUBLE ALLOC");
++
++    TEST_START("NEW ALIASES");
++    TEST_REQUIRE(vmm_map_page(VMM_START, phys, PAGE_WRITABLE) != 0);
++    TEST_REQUIRE(vmm_map_page(virt + PAGE_SIZE, phys, USER_RW) != 0);
++    TEST_REQUIRE(unmapped(VMM_START) && unmapped(virt + PAGE_SIZE));
++    TEST_PASS("NEW ALIASES");
++
++    TEST_START("DIRECT FRAME FREE");
++    TEST_REQUIRE(frame_free(phys) != 0 && frame_is_allocated(phys));
++    TEST_PASS("DIRECT FRAME FREE");
++
++    TEST_START("DIRECT USER UNMAP");
++    TEST_REQUIRE(vmm_unmap_page(virt) != 0 && physical(virt) == phys);
++    TEST_PASS("DIRECT USER UNMAP");
++
++    TEST_START("DIRECT USER REMAP");
++    saved = paging_user_table()[0];
++    paging_user_table()[0] = 0u;
++    TEST_REQUIRE(vmm_map_page(virt, phys, USER_RW) != 0 && unmapped(virt));
++    paging_user_table()[0] = saved;
++    TEST_PASS("DIRECT USER REMAP");
++
++    TEST_START("DIRECT SCRATCH");
++    TEST_REQUIRE(vmm_map_page(SCRATCH_PAGE, phys, PAGE_WRITABLE) != 0);
++    TEST_REQUIRE(vmm_map_page(SCRATCH_PAGE, phys, PAGE_USER) != 0);
++    TEST_REQUIRE(vmm_unmap_page(SCRATCH_PAGE) != 0);
++    candidate = frame_alloc();
++    TEST_REQUIRE(candidate != 0u && frame_is_allocated(candidate));
++    TEST_REQUIRE(vmm_map_page(SCRATCH_PAGE, candidate, PAGE_WRITABLE) != 0);
++    TEST_REQUIRE(frame_free(candidate) == 0);
++    scratch_clear(phys);
++    TEST_PASS("DIRECT SCRATCH");
++
++    TEST_START("DOUBLE FREE");
++    TEST_REQUIRE(pmm_free_count() == before - 1u);
++    TEST_REQUIRE(user_page_free(virt) == 0 && user_page_free(virt) != 0);
++    TEST_REQUIRE(unmapped(virt) && !frame_is_allocated(phys) && pmm_free_count() == before);
++    scratch_clear(phys);
++    TEST_PASS("DOUBLE FREE");
++}
++
++static void test_rollback(void)
++{
++    uint32_t before = pmm_free_count();
++    uint32_t candidate = frame_alloc();
++    uint32_t *table = paging_user_table();
++    uint32_t scratch_before = scratch_checks;
++
++    TEST_START("PREEXISTING ALIAS");
++    TEST_REQUIRE(candidate && frame_free(candidate) == 0);
++    TEST_REQUIRE(vmm_map_page(VMM_START, candidate, PAGE_WRITABLE) == 0);
++    fill(VMM_START, 0x76u);
++    TEST_REQUIRE(user_page_alloc(USER_START, USER_RW) != 0 && unmapped(USER_START));
++    TEST_REQUIRE(physical(VMM_START) == candidate && pmm_free_count() == before);
++    TEST_REQUIRE(scratch_checks == scratch_before);
++    verify_contents(VMM_START, 0x76u);
++    TEST_REQUIRE(vmm_unmap_page(VMM_START) == 0);
++    TEST_PASS("PREEXISTING ALIAS");
++
++    TEST_START("MAPPING ROLLBACK");
++    /* An occupied software PTE is non-present. VMM rejects overwriting it. */
++    table[0] = 0x200u;
++    TEST_REQUIRE(user_page_alloc(USER_START, USER_RW) != 0);
++    TEST_REQUIRE(scratch_checks == scratch_before + 1u);
++    TEST_REQUIRE(table[0] == 0x200u && unmapped(USER_START) && !user_owns_frame(candidate));
++    TEST_REQUIRE(!frame_is_allocated(candidate) && pmm_free_count() == before);
++    scratch_clear(candidate);
++    table[0] = 0u;
++    TEST_REQUIRE(user_page_alloc(USER_START, USER_RW) == 0 &&
++                 physical(USER_START) == candidate);
++    TEST_REQUIRE(user_page_free(USER_START) == 0 && pmm_free_count() == before);
++    TEST_PASS("MAPPING ROLLBACK");
++}
++
++static void test_high_frame(void)
++{
++    uint32_t before = pmm_free_count();
++    uint32_t count = 0u;
++    uint32_t phys;
++
++    while ((phys = frame_alloc()) != 0u && phys <= VMM_START)
++        held_frames[count++] = phys;
++
++    if (phys == 0u)
++    {
++        TEST_REQUIRE(before == count);
++        test_report("HIGH FRAME NON EXECUTE\n");
++    }
++    else
++    {
++        TEST_START("HIGH FRAME");
++        TEST_REQUIRE(vmm_map_page(VMM_START, phys, PAGE_WRITABLE) == 0);
++        fill(VMM_START, 0xe7u);
++        TEST_REQUIRE(vmm_unmap_page(VMM_START) == 0 && frame_free(phys) == 0);
++        TEST_REQUIRE(user_page_alloc(USER_START, PAGE_USER) == 0 && physical(USER_START) == phys);
++        verify_contents(USER_START, 0u);
++        scratch_clear(phys);
++        TEST_REQUIRE(user_page_free(USER_START) == 0);
++        TEST_PASS("HIGH FRAME");
++    }
++    while (count != 0u)
++        TEST_REQUIRE(frame_free(held_frames[--count]) == 0);
++    TEST_REQUIRE(pmm_free_count() == before);
++}
++
++static void test_exhaustion(void)
++{
++    uint32_t before = pmm_free_count();
++    uint32_t held = 0u;
++    uint32_t used = 0u;
++    uint32_t next;
++
++    TEST_START("PHYSICAL EXHAUSTION");
++    while (pmm_free_count() > 2u)
++    {
++        held_frames[held] = frame_alloc();
++        TEST_REQUIRE(held_frames[held++] != 0u);
++    }
++    for (uint32_t virt = USER_START; virt < USER_START + 2u * PAGE_SIZE; virt += PAGE_SIZE)
++        TEST_REQUIRE(user_page_alloc(virt, USER_RW) == 0);
++    next = USER_START + 2u * PAGE_SIZE;
++    TEST_REQUIRE(frame_alloc() == 0u && user_page_alloc(next, USER_RW) != 0);
++    TEST_REQUIRE(unmapped(next) && pmm_free_count() == 0u);
++    TEST_REQUIRE(user_page_free(USER_START) == 0 && user_page_alloc(next, PAGE_USER) == 0);
++    TEST_REQUIRE(user_page_free(next) == 0 && user_page_free(USER_START + PAGE_SIZE) == 0);
++    while (held != 0u)
++        TEST_REQUIRE(frame_free(held_frames[--held]) == 0);
++    TEST_REQUIRE(pmm_free_count() == before);
++    TEST_PASS("PHYSICAL EXHAUSTION");
++
++    if (before >= USER_PAGES)
++        TEST_START("VIRTUAL EXHAUSTION");
++    while (used < USER_PAGES && used < before)
++    {
++        TEST_REQUIRE(user_page_alloc(USER_START + used * PAGE_SIZE, USER_RW) == 0);
++        ++used;
++    }
++    if (used == USER_PAGES)
++    {
++        TEST_REQUIRE(pmm_free_count() == before - USER_PAGES && pmm_free_count() > 0u);
++        TEST_REQUIRE(user_page_alloc(USER_END, USER_RW) != 0);
++        TEST_REQUIRE(user_page_alloc(USER_END - PAGE_SIZE, USER_RW) != 0);
++        TEST_REQUIRE(user_page_free(USER_END - PAGE_SIZE) == 0);
++        TEST_REQUIRE(user_page_alloc(USER_END - PAGE_SIZE, PAGE_USER) == 0);
++        TEST_PASS("VIRTUAL EXHAUSTION");
++    }
++    else
++    {
++        next = USER_START + used * PAGE_SIZE;
++        TEST_REQUIRE(pmm_free_count() == 0u && unmapped(next) && user_page_alloc(next, USER_RW) != 0);
++        test_report("VIRTUAL EXHAUSTION NON EXECUTE\n");
++    }
++    while (used != 0u)
++        TEST_REQUIRE(user_page_free(USER_START + --used * PAGE_SIZE) == 0);
++    TEST_REQUIRE(pmm_free_count() == before);
++}
++
++static void test_cycles(void)
++{
++    uint32_t before = pmm_free_count();
++    uint32_t phys;
++
++    TEST_START("REPEATED CYCLES");
++    for (uint32_t i = 0u; i < 32u; ++i)
++    {
++        uint32_t virt = USER_START + i * PAGE_SIZE;
++
++        TEST_REQUIRE(user_page_alloc(virt, USER_RW) == 0);
++        phys = physical(virt);
++        verify_contents(virt, 0u);
++        fill(virt, 0x42u);
++        TEST_REQUIRE(user_page_free(virt) == 0 && unmapped(virt));
++        scratch_clear(phys);
++        TEST_REQUIRE(pmm_free_count() == before);
++    }
++    TEST_PASS("REPEATED CYCLES");
++}
++
++void user_test_run(void)
++{
++    uint8_t *block;
++    uint32_t before;
++
++    TEST_REQUIRE(heap_init() == 0);
++    block = kmalloc(128u);
++    TEST_REQUIRE(block && ksize(block) >= 128u);
++    for (uint32_t i = 0u; i < 128u; ++i)
++        block[i] = (uint8_t)(i ^ 0xaau);
++    before = pmm_free_count();
++
++    test_pages();
++    test_guards();
++    test_rollback();
++    test_high_frame();
++    test_exhaustion();
++    test_cycles();
++    test_interrupt_state();
++
++    TEST_START("HEAP INTEGRITY");
++    for (uint32_t i = 0u; i < 128u; ++i)
++        TEST_REQUIRE(block[i] == (uint8_t)(i ^ 0xaau));
++    TEST_REQUIRE(HEAP_END == SCRATCH_PAGE && VMM_END == 0x00800000u);
++    TEST_REQUIRE(pmm_free_count() == before && ksize(block) >= 128u && kfree(block) == 0);
++    TEST_REQUIRE(kmalloc(128u) == block && kfree(block) == 0);
++    scratch_clear(0u);
++    TEST_PASS("HEAP INTEGRITY");
++    test_exit(0x10);
++}
+diff --git a/tests/check_user.py b/tests/check_user.py
+new file mode 100644
+index 0000000..51c0e74
+--- /dev/null
++++ b/tests/check_user.py
+@@ -0,0 +1,43 @@
++"""Run UMM guest and isolated corruption cases at both supported RAM sizes."""
++from pathlib import Path
++import sys
++
++from qemu_guest import check, stages
++
++
++COMMON = [
++    "RW", "ZERO 4096", "OFFSET", "RO", "INDEPENDENT", "DIRTY REUSE", "MMU",
++    "SCRATCH CLEANUP", "BOUNDS", "ALIGNMENT", "FLAGS", "DIRECT USER MAP",
++    "DOUBLE ALLOC", "NEW ALIASES", "DIRECT FRAME FREE", "DIRECT USER UNMAP",
++    "DIRECT USER REMAP", "DIRECT SCRATCH", "DOUBLE FREE", "PREEXISTING ALIAS", "MAPPING ROLLBACK",
++]
++FATAL = {
++    "unowned": ("UNOWNED", "unowned user mapping"),
++    "missing": ("MISSING", "invalid owned mapping"),
++    "permissions": ("PERMISSIONS", "invalid owned mapping"),
++    "wrong-frame": ("WRONG FRAME", "invalid owned mapping"),
++    "alias": ("CORRUPT ALIAS", "invalid owned mapping"),
++}
++
++
++def protocol(memory):
++    high = stages(["HIGH FRAME"]) if memory == "10M" else ["HIGH FRAME NON EXECUTE"]
++    virtual = (stages(["VIRTUAL EXHAUSTION"]) if memory == "10M"
++               else ["VIRTUAL EXHAUSTION NON EXECUTE"])
++    return [
++        *stages(COMMON), *high, *stages(["PHYSICAL EXHAUSTION"]), *virtual,
++        *stages(["REPEATED CYCLES", "INTERRUPT STATE", "HEAP INTEGRITY"]),
++    ]
++
++
++if __name__ == "__main__":
++    build = Path(sys.argv[1])
++    results = []
++    for memory in ("3M", "10M"):
++        results.append(check(build / "user/kfs2.iso", "USER", memory,
++                             protocol(memory), faults=3))
++        for case, (marker, reason) in FATAL.items():
++            results.append(check(build / f"user-{case}/kfs2.iso",
++                                 f"USER FATAL {case}", memory,
++                                 [f"{marker} START", f"UMM FATAL: {reason}"], exit_code=37))
++    sys.exit(any(results))

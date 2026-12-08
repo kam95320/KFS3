@@ -1,3 +1,4 @@
+#include "kernel/panic/panic.h"
 #include "heap.h"
 #include "memory/paging/paging.h"
 #include "memory/pmm/pmm.h"
@@ -37,8 +38,7 @@ static void __attribute__((noreturn)) heap_halt(const char *message)
 #ifdef KBRK_FATAL_TEST
     heap_test_fatal(message);
 #endif
-    for (;;)
-        __asm__ volatile ("cli; hlt" ::: "memory");
+    kernel_panic(message);
 }
 
 static uint32_t *heap_owned_frame(uint32_t virt)
@@ -86,9 +86,10 @@ static void heap_release_page(uint32_t virt)
     heap_check_mapping(virt);
     if (vmm_unmap_page(virt) != 0)
         heap_halt("HEAP: unmap failed");
-    if (frame_free(*owned) != 0)
-        heap_halt("HEAP: frame release failed");
+    uint32_t phys = *owned;
     *owned = 0u;
+    if (frame_free(phys) != 0)
+        heap_halt("HEAP: frame release failed");
 }
 
 int heap_init(void)
@@ -115,6 +116,20 @@ int heap_is_ready(void)
 }
 
 
+static void check_block(const heap_block_t *block)
+{
+    uintptr_t base = (uintptr_t)block;
+    if (base < HEAP_START || base % HEAP_ALIGNMENT ||
+        base > heap_mapped_end - HEAP_HEADER_SIZE - HEAP_ALIGNMENT)
+        heap_halt("HEAP: invalid block header");
+    if (block->free > 1u || !block->size || block->size % HEAP_ALIGNMENT ||
+        block->size > heap_mapped_end - base - HEAP_HEADER_SIZE)
+        heap_halt("HEAP: invalid block metadata");
+    uintptr_t end = base + HEAP_HEADER_SIZE + block->size;
+    if ((uintptr_t)block->next != (end == heap_mapped_end ? 0u : end))
+        heap_halt("HEAP: invalid block link");
+}
+
 void *kmalloc(size_t size)
 {
     heap_block_t *block;
@@ -135,11 +150,15 @@ void *kmalloc(size_t size)
 
     for (;;)
     {
+        uint32_t needed = aligned + HEAP_HEADER_SIZE;
         block = heap_first;
 
         /* Rechercher un bloc libre suffisamment grand. */
         while (block != NULL)
         {
+            check_block(block);
+            if (!block->next && block->free && block->size < aligned)
+                needed = aligned - block->size;
             if (block->free && block->size >= aligned)
             {
                 remaining = block->size - aligned;
@@ -175,7 +194,7 @@ void *kmalloc(size_t size)
          * Aucun bloc disponible.
          * Demander une nouvelle page au heap.
          */
-        if (heap_grow(1u) != 0)
+        if (heap_grow((needed + PAGE_SIZE - 1u) / PAGE_SIZE) != 0)
             return NULL;
     }
 }
@@ -193,7 +212,9 @@ static void heap_coalesce(void)
         heap_block_t *next;
         uintptr_t expected_next;
 
+        check_block(block);
         next = block->next;
+        check_block(next);
 
         expected_next =
             (uintptr_t)block +
@@ -245,6 +266,7 @@ int kfree(void *ptr)
     {
         uintptr_t data_address;
 
+        check_block(block);
         data_address =
             (uintptr_t)block + HEAP_HEADER_SIZE;
 
@@ -284,6 +306,7 @@ size_t ksize(const void *ptr)
     {
         uintptr_t data_address;
 
+        check_block(block);
         data_address =
             (uintptr_t)block + HEAP_HEADER_SIZE;
 
@@ -331,7 +354,6 @@ static int heap_map_pages(uint32_t count)
 static heap_block_t *heap_find_last(heap_block_t **previous)
 {
     heap_block_t *block = heap_first;
-    uintptr_t address = HEAP_START;
 
     for (uint32_t virt = HEAP_START; virt < heap_mapped_end; virt += PAGE_SIZE)
         heap_check_mapping(virt);
@@ -341,22 +363,9 @@ static heap_block_t *heap_find_last(heap_block_t **previous)
 
     for (;;)
     {
-        uint32_t remaining = heap_mapped_end - address;
-
-        if ((uintptr_t)block != address || remaining < HEAP_HEADER_SIZE + HEAP_ALIGNMENT)
-            heap_halt("HEAP: invalid block header");
-        if (block->free > 1u || block->size < HEAP_ALIGNMENT ||
-            block->size % HEAP_ALIGNMENT != 0u ||
-            block->size > remaining - HEAP_HEADER_SIZE)
-            heap_halt("HEAP: invalid block metadata");
-
-        address += HEAP_HEADER_SIZE + block->size;
-        if (address == heap_mapped_end)
-        {
-            if (block->next != NULL)
-                heap_halt("HEAP: invalid last block");
+        check_block(block);
+        if (!block->next)
             return block;
-        }
 
         if (previous != NULL)
             *previous = block;
@@ -495,4 +504,12 @@ void *kbrk(int32_t increment)
     }
 
     return (void *)(uintptr_t)old_break;
+}
+
+int heap_owns_frame(uint32_t phys)
+{
+    for (unsigned i = 0u; i < (HEAP_END - HEAP_START) / PAGE_SIZE; ++i)
+        if (phys != 0u && heap_frames[i] == phys)
+            return 1;
+    return 0;
 }

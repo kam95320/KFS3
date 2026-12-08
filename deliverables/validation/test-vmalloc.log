@@ -1,0 +1,162 @@
+make BUILD=build/vmalloc SUITE=vmalloc VMM_TEST=0 \
+	HEAP_TEST=0 VMALLOC_TEST=1 all
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/vmalloc/arch/i386/interrupts
+nasm -f elf32 src/arch/i386/interrupts/entry.asm -o build/vmalloc/arch/i386/interrupts/entry.o
+mkdir -p build/vmalloc/arch/i386
+nasm -f elf32 src/arch/i386/boot.asm -o build/vmalloc/arch/i386/boot.o
+mkdir -p build/vmalloc/arch/i386/interrupts
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/arch/i386/interrupts/idt.c -o build/vmalloc/arch/i386/interrupts/idt.o
+mkdir -p build/vmalloc/kernel/panic
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/kernel/panic/panic.c -o build/vmalloc/kernel/panic/panic.o
+mkdir -p build/vmalloc/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/kernel/demo.c -o build/vmalloc/kernel/demo.o
+mkdir -p build/vmalloc/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/kernel/kernel.c -o build/vmalloc/kernel/kernel.o
+mkdir -p build/vmalloc/drivers/vga
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/drivers/vga/vga.c -o build/vmalloc/drivers/vga/vga.o
+mkdir -p build/vmalloc/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/arch/i386/gdt.c -o build/vmalloc/arch/i386/gdt.o
+mkdir -p build/vmalloc/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/arch/i386/stack.c -o build/vmalloc/arch/i386/stack.o
+mkdir -p build/vmalloc/memory/paging
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/memory/paging/paging.c -o build/vmalloc/memory/paging/paging.o
+mkdir -p build/vmalloc/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/memory/pmm/pmm.c -o build/vmalloc/memory/pmm/pmm.o
+mkdir -p build/vmalloc/tests/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/pmm/pmm_test.c -o build/vmalloc/tests/pmm/pmm_test.o
+mkdir -p build/vmalloc/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/memory/vmm/vmm.c -o build/vmalloc/memory/vmm/vmm.o
+mkdir -p build/vmalloc/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/memory/user/user_memory.c -o build/vmalloc/memory/user/user_memory.o
+mkdir -p build/vmalloc/tests/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/vmm/vmm_test.c -o build/vmalloc/tests/vmm/vmm_test.o
+mkdir -p build/vmalloc/memory/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/memory/heap/heap.c -o build/vmalloc/memory/heap/heap.o
+mkdir -p build/vmalloc/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_test.c -o build/vmalloc/tests/heap/heap_test.o
+mkdir -p build/vmalloc/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_alloc_test.c -o build/vmalloc/tests/heap/heap_alloc_test.o
+mkdir -p build/vmalloc/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_free_test.c -o build/vmalloc/tests/heap/heap_free_test.o
+mkdir -p build/vmalloc/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_size_test.c -o build/vmalloc/tests/heap/heap_size_test.o
+mkdir -p build/vmalloc/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_grow_test.c -o build/vmalloc/tests/heap/heap_grow_test.o
+mkdir -p build/vmalloc/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_stress_test.c -o build/vmalloc/tests/heap/heap_stress_test.o
+mkdir -p build/vmalloc/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/memory/virtual/vmalloc.c -o build/vmalloc/memory/virtual/vmalloc.o
+mkdir -p build/vmalloc/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/memory/virtual/vbrk.c -o build/vmalloc/memory/virtual/vbrk.o
+mkdir -p build/vmalloc/tests/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DVMALLOC_TEST  -ffunction-sections -fdata-sections -c src/tests/virtual/vmalloc_test.c -o build/vmalloc/tests/virtual/vmalloc_test.o
+ld --gc-sections -m elf_i386 -T linker.ld -o build/vmalloc/kernel.elf build/vmalloc/arch/i386/interrupts/entry.o build/vmalloc/arch/i386/boot.o build/vmalloc/arch/i386/interrupts/idt.o build/vmalloc/kernel/panic/panic.o build/vmalloc/kernel/demo.o build/vmalloc/kernel/kernel.o build/vmalloc/drivers/vga/vga.o build/vmalloc/arch/i386/gdt.o build/vmalloc/arch/i386/stack.o build/vmalloc/memory/paging/paging.o build/vmalloc/memory/pmm/pmm.o build/vmalloc/tests/pmm/pmm_test.o build/vmalloc/memory/vmm/vmm.o build/vmalloc/memory/user/user_memory.o build/vmalloc/tests/vmm/vmm_test.o build/vmalloc/memory/heap/heap.o build/vmalloc/tests/heap/heap_test.o build/vmalloc/tests/heap/heap_alloc_test.o build/vmalloc/tests/heap/heap_free_test.o build/vmalloc/tests/heap/heap_size_test.o build/vmalloc/tests/heap/heap_grow_test.o build/vmalloc/tests/heap/heap_stress_test.o build/vmalloc/memory/virtual/vmalloc.o build/vmalloc/memory/virtual/vbrk.o build/vmalloc/tests/virtual/vmalloc_test.o
+test "$(wc -c < build/vmalloc/kernel.elf)" -lt 10000000
+mkdir -p build/vmalloc/iso/boot/grub
+cp build/vmalloc/kernel.elf build/vmalloc/iso/boot/kernel.elf
+cp boot/grub/grub.cfg build/vmalloc/iso/boot/grub/grub.cfg
+grub-mkrescue -o build/vmalloc/kfs2.iso build/vmalloc/iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/vmalloc/kfs2.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.d43xFb'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/vmalloc/iso'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2597 sectors
+Written to medium : 2597 sectors at LBA 0
+Writing to 'stdio:build/vmalloc/kfs2.iso' completed successfully.
+
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+PYTHONDONTWRITEBYTECODE=1 python3 tests/check_vmalloc.py build/vmalloc/kfs2.iso
+VMALLOC — QEMU 10M
+VMALLOC BEGIN
+HEAP SETUP START
+HEAP SETUP PASS
+FULL PAGE START
+FULL PAGE PASS
+PMM COUNT START
+PMM COUNT PASS
+SMALL ALLOCATION START
+SMALL ALLOCATION PASS
+ALIGNMENT START
+ALIGNMENT PASS
+BOUNDS START
+BOUNDS PASS
+PAGE TABLE START
+PAGE TABLE PASS
+SUCCESSIVE ALLOCATIONS START
+SUCCESSIVE ALLOCATIONS PASS
+PAGE ACCESS START
+PAGE ACCESS PASS
+CLEANUP START
+CLEANUP PASS
+ZERO SIZE START
+ZERO SIZE PASS
+OVERSIZE START
+OVERSIZE PASS
+MULTIPAGE START
+MULTIPAGE PASS
+NONCONTIGUOUS FRAMES START
+NONCONTIGUOUS FRAMES PASS
+INVALID POINTERS START
+INVALID POINTERS PASS
+FRAGMENTATION START
+FRAGMENTATION PASS
+MAPPING FAILURE START
+MAPPING FAILURE PASS
+VIRTUAL EXHAUSTION START
+VIRTUAL EXHAUSTION PASS
+PHYSICAL EXHAUSTION START
+PHYSICAL EXHAUSTION PASS
+HEAP INTEGRITY START
+HEAP INTEGRITY PASS
+VMALLOC END
+VMALLOC — QEMU 3M
+VMALLOC BEGIN
+HEAP SETUP START
+HEAP SETUP PASS
+FULL PAGE START
+FULL PAGE PASS
+PMM COUNT START
+PMM COUNT PASS
+SMALL ALLOCATION START
+SMALL ALLOCATION PASS
+ALIGNMENT START
+ALIGNMENT PASS
+BOUNDS START
+BOUNDS PASS
+PAGE TABLE START
+PAGE TABLE PASS
+SUCCESSIVE ALLOCATIONS START
+SUCCESSIVE ALLOCATIONS PASS
+PAGE ACCESS START
+PAGE ACCESS PASS
+CLEANUP START
+CLEANUP PASS
+ZERO SIZE START
+ZERO SIZE PASS
+OVERSIZE START
+OVERSIZE PASS
+MULTIPAGE START
+MULTIPAGE PASS
+NONCONTIGUOUS FRAMES START
+NONCONTIGUOUS FRAMES PASS
+INVALID POINTERS START
+INVALID POINTERS PASS
+FRAGMENTATION START
+FRAGMENTATION PASS
+MAPPING FAILURE START
+MAPPING FAILURE PASS
+VIRTUAL EXHAUSTION START
+VIRTUAL EXHAUSTION PASS
+PHYSICAL EXHAUSTION START
+PHYSICAL EXHAUSTION PASS
+HEAP INTEGRITY START
+HEAP INTEGRITY PASS
+VMALLOC END

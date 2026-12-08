@@ -69,8 +69,8 @@ paging_enable:
     mov cr3, eax           ; Charger CR3
 
     mov eax, cr0           ; Lire CR0
-    or eax, 0x80000000     ; Activer PG (bit 31)
-    mov cr0, eax           ; Activer la pagination
+    or eax, 0x80010000     ; Activer PG (31) et WP (16)
+    mov cr0, eax           ; Appliquer PG et WP
 
     ret
 

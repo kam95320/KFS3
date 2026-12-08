@@ -1,0 +1,87 @@
+0x0000fff0 in ?? ()
+Hardware assisted breakpoint 1 at 0x10689c
+
+Breakpoint 1, 0x0010689c in ring3_enter ()
+BEFORE IRETD (at instruction)
+cs             0x8                 8
+ss             0x18                24
+ds             0x2b                43
+es             0x2b                43
+fs             0x2b                43
+gs             0x2b                43
+eip            0x10689c            0x10689c <ring3_enter+44>
+esp            0x10df24            0x10df24
+eflags         0x16                [ IOPL=0 AF PF ]
+cr0            0x80010011          [ PG WP ET PE ]
+cr2            0x0                 0
+cr3            0x10f000            [ PDBR=271 PCID=0 ]
+0x11a720 <tss>:	0x00000000	0x0011b790	0x00000018	0x00000000
+0x11a730 <tss+16>:	0x00000000
+0x10df24:	0x00800160	0x00000023	0x00000002	0x00804000
+0x10df34:	0x00000033
+Hardware assisted breakpoint 2 at 0x800160
+
+Breakpoint 2, 0x00800160 in ?? ()
+USER BEFORE PUSH
+cs             0x23                35
+ss             0x33                51
+ds             0x2b                43
+es             0x2b                43
+fs             0x2b                43
+gs             0x2b                43
+eip            0x800160            0x800160
+esp            0x804000            0x804000
+eflags         0x2                 [ IOPL=0 ]
+cr0            0x80010011          [ PG WP ET PE ]
+cr2            0x0                 0
+cr3            0x10f000            [ PDBR=271 PCID=0 ]
+Hardware assisted breakpoint 3 at 0x105ec7
+
+Breakpoint 3, 0x00105ec7 in ring3_dispatch ()
+HANDLER AT ENTRY
+cs             0x8                 8
+ss             0x18                24
+ds             0x10                16
+es             0x10                16
+fs             0x10                16
+gs             0x10                16
+eip            0x105ec7            0x105ec7 <ring3_dispatch>
+esp            0x11b72c            0x11b72c <fault_stack+3996>
+eflags         0x12                [ IOPL=0 AF ]
+cr0            0x80010011          [ PG WP ET PE ]
+cr2            0x803ffc            8404988
+cr3            0x10f000            [ PDBR=271 PCID=0 ]
+0x11b744 <fault_stack+4020>:	0x00000000	0x00000000	0x0010df88	0x0011b764
+0x11b754 <fault_stack+4036>:	0x00804000	0x00804000	0x0000002b	0x00800160
+0x11b764 <fault_stack+4052>:	0x0000002b	0x0000002b	0x0000002b	0x0000002b
+0x11b774 <fault_stack+4068>:	0x0000000e	0x00000006	0x00800160	0x00000023
+0x11b784 <fault_stack+4084>:	0x00000002	0x00804000	0x00000033
+
+CPU#0
+EAX=0011b744 EBX=00804000 ECX=0000002b EDX=00804000
+ESI=00000000 EDI=00000000 EBP=0010df88 ESP=0011b72c
+EIP=00105ec7 EFL=00000012 [----A--] CPL=0 II=0 A20=1 SMM=0 HLT=0
+ES =0010 00000000 ffffffff 00cf9300 DPL=0 DS   [-WA]
+CS =0008 00000000 ffffffff 00cf9a00 DPL=0 CS32 [-R-]
+SS =0018 00000000 ffffffff 00cf9300 DPL=0 DS   [-WA]
+DS =0010 00000000 ffffffff 00cf9300 DPL=0 DS   [-WA]
+FS =0010 00000000 ffffffff 00cf9300 DPL=0 DS   [-WA]
+GS =0010 00000000 ffffffff 00cf9300 DPL=0 DS   [-WA]
+LDT=0000 00000000 0000ffff 00008200 DPL=0 LDT
+TR =0038 0011a720 00000067 00008900 DPL=0 TSS32-avl
+GDT=     0011a6e0 0000003f
+IDT=     0010e000 00000187
+CR0=80010011 CR2=00803ffc CR3=0010f000 CR4=00000000
+DR0=00000000 DR1=00000000 DR2=00000000 DR3=00000000 
+DR6=ffff0ff0 DR7=00000400
+EFER=0000000000000000
+FCW=037f FSW=0000 [ST=0] FTW=00 MXCSR=00001f80
+FPR0=0000000000000000 0000 FPR1=0000000000000000 0000
+FPR2=0000000000000000 0000 FPR3=0000000000000000 0000
+FPR4=0000000000000000 0000 FPR5=0000000000000000 0000
+FPR6=0000000000000000 0000 FPR7=0000000000000000 0000
+XMM00=0000000000000000 0000000000000000 XMM01=0000000000000000 0000000000000000
+XMM02=0000000000000000 0000000000000000 XMM03=0000000000000000 0000000000000000
+XMM04=0000000000000000 0000000000000000 XMM05=0000000000000000 0000000000000000
+XMM06=0000000000000000 0000000000000000 XMM07=0000000000000000 0000000000000000
+[Inferior 1 (process 1) detached]

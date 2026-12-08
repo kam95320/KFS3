@@ -1,0 +1,14 @@
+clean 0
+all 0
+check 0
+test-pmm 0
+test-vmm 0
+test-heap 0
+test-vmalloc 0
+test-vbrk 0
+test-kbrk 0
+test-user 0
+test-ring3 0
+test-panic 0
+test-robust 0
+test 0

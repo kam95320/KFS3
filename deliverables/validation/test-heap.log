@@ -1,0 +1,100 @@
+make BUILD=build/heap SUITE=heap VMM_TEST=0 \
+	HEAP_TEST=1 VMALLOC_TEST=0 all
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/heap/arch/i386/interrupts
+nasm -f elf32 src/arch/i386/interrupts/entry.asm -o build/heap/arch/i386/interrupts/entry.o
+mkdir -p build/heap/arch/i386
+nasm -f elf32 src/arch/i386/boot.asm -o build/heap/arch/i386/boot.o
+mkdir -p build/heap/arch/i386/interrupts
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/arch/i386/interrupts/idt.c -o build/heap/arch/i386/interrupts/idt.o
+mkdir -p build/heap/kernel/panic
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/kernel/panic/panic.c -o build/heap/kernel/panic/panic.o
+mkdir -p build/heap/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/kernel/demo.c -o build/heap/kernel/demo.o
+mkdir -p build/heap/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/kernel/kernel.c -o build/heap/kernel/kernel.o
+mkdir -p build/heap/drivers/vga
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/drivers/vga/vga.c -o build/heap/drivers/vga/vga.o
+mkdir -p build/heap/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/arch/i386/gdt.c -o build/heap/arch/i386/gdt.o
+mkdir -p build/heap/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/arch/i386/stack.c -o build/heap/arch/i386/stack.o
+mkdir -p build/heap/memory/paging
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/memory/paging/paging.c -o build/heap/memory/paging/paging.o
+mkdir -p build/heap/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/memory/pmm/pmm.c -o build/heap/memory/pmm/pmm.o
+mkdir -p build/heap/tests/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/tests/pmm/pmm_test.c -o build/heap/tests/pmm/pmm_test.o
+mkdir -p build/heap/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/memory/vmm/vmm.c -o build/heap/memory/vmm/vmm.o
+mkdir -p build/heap/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/memory/user/user_memory.c -o build/heap/memory/user/user_memory.o
+mkdir -p build/heap/tests/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/tests/vmm/vmm_test.c -o build/heap/tests/vmm/vmm_test.o
+mkdir -p build/heap/memory/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/memory/heap/heap.c -o build/heap/memory/heap/heap.o
+mkdir -p build/heap/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_test.c -o build/heap/tests/heap/heap_test.o
+mkdir -p build/heap/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_alloc_test.c -o build/heap/tests/heap/heap_alloc_test.o
+mkdir -p build/heap/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_free_test.c -o build/heap/tests/heap/heap_free_test.o
+mkdir -p build/heap/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_size_test.c -o build/heap/tests/heap/heap_size_test.o
+mkdir -p build/heap/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_grow_test.c -o build/heap/tests/heap/heap_grow_test.o
+mkdir -p build/heap/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/tests/heap/heap_stress_test.c -o build/heap/tests/heap/heap_stress_test.o
+mkdir -p build/heap/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/memory/virtual/vmalloc.c -o build/heap/memory/virtual/vmalloc.o
+mkdir -p build/heap/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DHEAP_TEST  -ffunction-sections -fdata-sections -c src/memory/virtual/vbrk.c -o build/heap/memory/virtual/vbrk.o
+ld --gc-sections -m elf_i386 -T linker.ld -o build/heap/kernel.elf build/heap/arch/i386/interrupts/entry.o build/heap/arch/i386/boot.o build/heap/arch/i386/interrupts/idt.o build/heap/kernel/panic/panic.o build/heap/kernel/demo.o build/heap/kernel/kernel.o build/heap/drivers/vga/vga.o build/heap/arch/i386/gdt.o build/heap/arch/i386/stack.o build/heap/memory/paging/paging.o build/heap/memory/pmm/pmm.o build/heap/tests/pmm/pmm_test.o build/heap/memory/vmm/vmm.o build/heap/memory/user/user_memory.o build/heap/tests/vmm/vmm_test.o build/heap/memory/heap/heap.o build/heap/tests/heap/heap_test.o build/heap/tests/heap/heap_alloc_test.o build/heap/tests/heap/heap_free_test.o build/heap/tests/heap/heap_size_test.o build/heap/tests/heap/heap_grow_test.o build/heap/tests/heap/heap_stress_test.o build/heap/memory/virtual/vmalloc.o build/heap/memory/virtual/vbrk.o
+test "$(wc -c < build/heap/kernel.elf)" -lt 10000000
+mkdir -p build/heap/iso/boot/grub
+cp build/heap/kernel.elf build/heap/iso/boot/kernel.elf
+cp boot/grub/grub.cfg build/heap/iso/boot/grub/grub.cfg
+grub-mkrescue -o build/heap/kfs2.iso build/heap/iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/heap/kfs2.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.SgNdqv'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/heap/iso'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2597 sectors
+Written to medium : 2597 sectors at LBA 0
+Writing to 'stdio:build/heap/kfs2.iso' completed successfully.
+
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+PYTHONDONTWRITEBYTECODE=1 python3 tests/check_heap.py build/heap/kfs2.iso
+HEAP — QEMU 10M
+REGRESSIONS PASS
+FRAGMENTATION START
+FRAGMENTATION PASS
+MAPPING FAILURE START
+MAPPING FAILURE PASS
+PHYSICAL EXHAUSTION START
+PHYSICAL EXHAUSTION PASS
+SATURATION START
+VIRTUAL EXHAUSTION PASS
+RECOVERY START
+RECOVERY PASS
+HEAP PASS
+HEAP — QEMU 3M
+REGRESSIONS PASS
+FRAGMENTATION START
+FRAGMENTATION PASS
+MAPPING FAILURE START
+MAPPING FAILURE PASS
+PHYSICAL EXHAUSTION START
+PHYSICAL EXHAUSTION PASS
+SATURATION START
+PHYSICAL LIMIT PASS
+RECOVERY START
+RECOVERY PASS
+HEAP PASS

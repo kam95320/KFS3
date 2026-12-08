@@ -1,0 +1,29 @@
+mkdir -p build/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -c src/kernel/demo.c -o build/kernel/demo.o
+mkdir -p build/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -c src/memory/pmm/pmm.c -o build/memory/pmm/pmm.o
+mkdir -p build/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -c src/memory/vmm/vmm.c -o build/memory/vmm/vmm.o
+mkdir -p build/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -c src/memory/user/user_memory.c -o build/memory/user/user_memory.o
+ld  -m elf_i386 -T linker.ld -o build/kernel.elf build/arch/i386/interrupts/entry.o build/arch/i386/boot.o build/arch/i386/interrupts/idt.o build/kernel/panic/panic.o build/kernel/demo.o build/kernel/kernel.o build/drivers/vga/vga.o build/arch/i386/gdt.o build/arch/i386/stack.o build/memory/paging/paging.o build/memory/pmm/pmm.o build/tests/pmm/pmm_test.o build/memory/vmm/vmm.o build/memory/user/user_memory.o build/tests/vmm/vmm_test.o build/memory/heap/heap.o build/tests/heap/heap_test.o build/tests/heap/heap_alloc_test.o build/tests/heap/heap_free_test.o build/tests/heap/heap_size_test.o build/tests/heap/heap_grow_test.o build/tests/heap/heap_stress_test.o build/memory/virtual/vmalloc.o build/memory/virtual/vbrk.o
+test "$(wc -c < build/kernel.elf)" -lt 10000000
+mkdir -p build/iso/boot/grub
+cp build/kernel.elf build/iso/boot/kernel.elf
+cp boot/grub/grub.cfg build/iso/boot/grub/grub.cfg
+grub-mkrescue -o build/kfs2.iso build/iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/kfs2.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.dpcum7'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/tmp/kfs-final-rebuild-src/build/iso'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2597 sectors
+Written to medium : 2597 sectors at LBA 0
+Writing to 'stdio:build/kfs2.iso' completed successfully.
+

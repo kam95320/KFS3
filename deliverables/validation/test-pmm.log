@@ -1,0 +1,88 @@
+make BUILD=build/pmm SUITE=pmm VMM_TEST=0 \
+	HEAP_TEST=0 VMALLOC_TEST=0 all
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/pmm/arch/i386/interrupts
+nasm -f elf32 src/arch/i386/interrupts/entry.asm -o build/pmm/arch/i386/interrupts/entry.o
+mkdir -p build/pmm/arch/i386
+nasm -f elf32 src/arch/i386/boot.asm -o build/pmm/arch/i386/boot.o
+mkdir -p build/pmm/arch/i386/interrupts
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/arch/i386/interrupts/idt.c -o build/pmm/arch/i386/interrupts/idt.o
+mkdir -p build/pmm/kernel/panic
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/kernel/panic/panic.c -o build/pmm/kernel/panic/panic.o
+mkdir -p build/pmm/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/kernel/demo.c -o build/pmm/kernel/demo.o
+mkdir -p build/pmm/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/kernel/kernel.c -o build/pmm/kernel/kernel.o
+mkdir -p build/pmm/drivers/vga
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/drivers/vga/vga.c -o build/pmm/drivers/vga/vga.o
+mkdir -p build/pmm/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/arch/i386/gdt.c -o build/pmm/arch/i386/gdt.o
+mkdir -p build/pmm/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/arch/i386/stack.c -o build/pmm/arch/i386/stack.o
+mkdir -p build/pmm/memory/paging
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/memory/paging/paging.c -o build/pmm/memory/paging/paging.o
+mkdir -p build/pmm/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/memory/pmm/pmm.c -o build/pmm/memory/pmm/pmm.o
+mkdir -p build/pmm/tests/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/tests/pmm/pmm_test.c -o build/pmm/tests/pmm/pmm_test.o
+mkdir -p build/pmm/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/memory/vmm/vmm.c -o build/pmm/memory/vmm/vmm.o
+mkdir -p build/pmm/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/memory/user/user_memory.c -o build/pmm/memory/user/user_memory.o
+mkdir -p build/pmm/tests/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/tests/vmm/vmm_test.c -o build/pmm/tests/vmm/vmm_test.o
+mkdir -p build/pmm/memory/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/memory/heap/heap.c -o build/pmm/memory/heap/heap.o
+mkdir -p build/pmm/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_test.c -o build/pmm/tests/heap/heap_test.o
+mkdir -p build/pmm/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_alloc_test.c -o build/pmm/tests/heap/heap_alloc_test.o
+mkdir -p build/pmm/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_free_test.c -o build/pmm/tests/heap/heap_free_test.o
+mkdir -p build/pmm/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_size_test.c -o build/pmm/tests/heap/heap_size_test.o
+mkdir -p build/pmm/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_grow_test.c -o build/pmm/tests/heap/heap_grow_test.o
+mkdir -p build/pmm/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/tests/heap/heap_stress_test.c -o build/pmm/tests/heap/heap_stress_test.o
+mkdir -p build/pmm/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/memory/virtual/vmalloc.c -o build/pmm/memory/virtual/vmalloc.o
+mkdir -p build/pmm/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP -DPMM_TEST -ffunction-sections -fdata-sections -c src/memory/virtual/vbrk.c -o build/pmm/memory/virtual/vbrk.o
+ld --gc-sections -m elf_i386 -T linker.ld -o build/pmm/kernel.elf build/pmm/arch/i386/interrupts/entry.o build/pmm/arch/i386/boot.o build/pmm/arch/i386/interrupts/idt.o build/pmm/kernel/panic/panic.o build/pmm/kernel/demo.o build/pmm/kernel/kernel.o build/pmm/drivers/vga/vga.o build/pmm/arch/i386/gdt.o build/pmm/arch/i386/stack.o build/pmm/memory/paging/paging.o build/pmm/memory/pmm/pmm.o build/pmm/tests/pmm/pmm_test.o build/pmm/memory/vmm/vmm.o build/pmm/memory/user/user_memory.o build/pmm/tests/vmm/vmm_test.o build/pmm/memory/heap/heap.o build/pmm/tests/heap/heap_test.o build/pmm/tests/heap/heap_alloc_test.o build/pmm/tests/heap/heap_free_test.o build/pmm/tests/heap/heap_size_test.o build/pmm/tests/heap/heap_grow_test.o build/pmm/tests/heap/heap_stress_test.o build/pmm/memory/virtual/vmalloc.o build/pmm/memory/virtual/vbrk.o
+test "$(wc -c < build/pmm/kernel.elf)" -lt 10000000
+mkdir -p build/pmm/iso/boot/grub
+cp build/pmm/kernel.elf build/pmm/iso/boot/kernel.elf
+cp boot/grub/grub.cfg build/pmm/iso/boot/grub/grub.cfg
+grub-mkrescue -o build/pmm/kfs2.iso build/pmm/iso
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/pmm/kfs2.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.Ca7uwd'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/pmm/iso'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2586 sectors
+Written to medium : 2586 sectors at LBA 0
+Writing to 'stdio:build/pmm/kfs2.iso' completed successfully.
+
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+PYTHONDONTWRITEBYTECODE=1 python3 tests/check_memory.py pmm build/pmm/kfs2.iso
+PMM — QEMU 10M
+ALLOCATION START
+ALLOCATION PASS
+RELEASE GUARDS START
+RELEASE GUARDS PASS
+EXHAUSTION START
+EXHAUSTION PASS
+PMM — QEMU 3M
+ALLOCATION START
+ALLOCATION PASS
+RELEASE GUARDS START
+RELEASE GUARDS PASS
+EXHAUSTION START
+EXHAUSTION PASS

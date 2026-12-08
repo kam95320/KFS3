@@ -1,3 +1,6 @@
+#include "arch/i386/interrupts/interrupts.h"
+#include "kernel/panic/panic.h"
+#include "kernel/demo.h"
 #include <stdint.h>
 #include "arch/i386/gdt.h"
 #include "arch/i386/stack.h"
@@ -26,12 +29,21 @@ extern void vmalloc_test_run(void) __attribute__((noreturn));
 extern void vmalloc_test_boot_failure(void) __attribute__((noreturn));
 #endif
 
-#if defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
+#if defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST) || \
+    defined(USER_TEST) || defined(USER_FATAL_TEST) || defined(RING3_TEST)
 #include "tests/common/kernel_test_output.h"
 #endif
 
 #if defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
 extern void brk_test_run(void) __attribute__((noreturn));
+#endif
+
+#if defined(USER_TEST) || defined(USER_FATAL_TEST)
+extern void user_test_run(void) __attribute__((noreturn));
+#endif
+
+#ifdef RING3_TEST
+extern void ring3_test_run(uint32_t boot_info) __attribute__((noreturn));
 #endif
 
 #define MULTIBOOT_BOOTLOADER_MAGIC 0x2BADB002u
@@ -47,12 +59,12 @@ static void __attribute__((noreturn)) kernel_halt(void)
     heap_test_port(0xf4, 0x11);
 #elif defined(VMALLOC_TEST)
     vmalloc_test_boot_failure();
-#elif defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
+#elif defined(PMM_TEST) || defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST) || \
+    defined(USER_TEST) || defined(USER_FATAL_TEST) || defined(RING3_TEST)
     test_report("KERNEL TEST FAIL\n");
     test_exit(0x11);
 #endif
-    for (;;)
-        __asm__ volatile ("cli; hlt" ::: "memory");
+    kernel_panic("kernel initialization failed");
 }
 
 void kernel_main(unsigned int magic, unsigned int boot_info)
@@ -61,6 +73,7 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
     uint32_t second;
     uint32_t before;
 
+    exceptions_init();
     if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
         kernel_halt();
 
@@ -143,11 +156,29 @@ void kernel_main(unsigned int magic, unsigned int boot_info)
     paging_enable(paging_directory_phys());
     gdt_test();
     stack_dump();
+#ifdef PANIC_TEST
+    extern void panic_case(unsigned boot_info);
+    panic_case(boot_info);
+#elif defined(ROBUST_TEST)
+    extern void robustness_run(void);
+    robustness_run();
+#endif
+    if (boot_option(boot_info, "kfs-panic"))
+        kernel_panic("demonstration");
+    if (boot_option(boot_info, "kfs-demo"))
+    {
+        memory_demo();
+        return;
+    }
 
 #if defined(VBRK_TEST) || defined(KBRK_TEST) || defined(KBRK_FATAL_TEST)
     brk_test_run();
 #elif defined(VMM_TEST)
     vmm_test_run();
+#elif defined(USER_TEST) || defined(USER_FATAL_TEST)
+    user_test_run();
+#elif defined(RING3_TEST)
+    ring3_test_run(boot_info);
 #else
     if (vmm_test_basic() != 0)
         kernel_halt();

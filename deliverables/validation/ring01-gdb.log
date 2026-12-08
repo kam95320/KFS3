@@ -1,0 +1,20 @@
+0x0000fff0 in ?? ()
+Hardware assisted breakpoint 1 at 0x106870
+
+Breakpoint 1, 0x00106870 in ring3_enter ()
+Hardware assisted breakpoint 2 at 0x105ebc
+
+Breakpoint 2, 0x00105ebc in run_user ()
+RETURN FROM FIRST RING3 SIGNAL
+cs             0x8                 8
+ss             0x18                24
+ds             0x10                16
+es             0x10                16
+fs             0x10                16
+gs             0x10                16
+eip            0x105ebc            0x105ebc <run_user+25>
+esp            0x10df70            0x10df70
+eflags         0x16                [ IOPL=0 AF PF ]
+cr0            0x80010011          [ PG WP ET PE ]
+cr3            0x10f000            [ PDBR=271 PCID=0 ]
+[Inferior 1 (process 1) detached]

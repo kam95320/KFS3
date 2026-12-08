@@ -39,30 +39,36 @@ vmm_test_write_resume:
 vmm_test_enter_user:
     mov eax, [esp + 4]
     mov [kernel_esp], esp
-    ; The user probe uses registers only and never touches its stack.
+    mov ecx, [esp + 8]
+    mov edx, [esp + 12]
     push dword 0x33
-    push dword 0x00400000
+    push edx
     push dword 2           ; IF stays clear
     push dword 0x23
-    push dword vmm_test_user_ip
+    push ecx
     mov dx, 0x2b
     mov ds, dx
     mov es, dx
+    mov fs, dx
+    mov gs, dx
     iretd
 
 vmm_test_user_done:
     mov ax, 0x10
     mov ds, ax
     mov es, ax
+    mov fs, ax
+    mov gs, ax
     mov esp, [kernel_esp]
     ret
 
-; Only this page of the identity map is made accessible at CPL 3.
-align 4096
+; Copy only these position-independent instructions into an owned user page.
+section .rodata
+global vmm_test_user_end
 vmm_test_user_ip:
     mov eax, [eax]
     int 0x30
-align 4096
+vmm_test_user_end:
 
 section .bss
 align 4

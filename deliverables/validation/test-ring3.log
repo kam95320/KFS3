@@ -1,0 +1,600 @@
+make BUILD=build/ring3 SUITE=ring3 VMM_TEST=0 HEAP_TEST=0 VMALLOC_TEST=0 build/ring3/kernel.elf
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/ring3/arch/i386/interrupts
+nasm -f elf32 src/arch/i386/interrupts/entry.asm -o build/ring3/arch/i386/interrupts/entry.o
+mkdir -p build/ring3/arch/i386
+nasm -f elf32 src/arch/i386/boot.asm -o build/ring3/arch/i386/boot.o
+mkdir -p build/ring3/arch/i386/interrupts
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/arch/i386/interrupts/idt.c -o build/ring3/arch/i386/interrupts/idt.o
+mkdir -p build/ring3/kernel/panic
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/kernel/panic/panic.c -o build/ring3/kernel/panic/panic.o
+mkdir -p build/ring3/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/kernel/demo.c -o build/ring3/kernel/demo.o
+mkdir -p build/ring3/kernel
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/kernel/kernel.c -o build/ring3/kernel/kernel.o
+mkdir -p build/ring3/drivers/vga
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/drivers/vga/vga.c -o build/ring3/drivers/vga/vga.o
+mkdir -p build/ring3/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/arch/i386/gdt.c -o build/ring3/arch/i386/gdt.o
+mkdir -p build/ring3/arch/i386
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/arch/i386/stack.c -o build/ring3/arch/i386/stack.o
+mkdir -p build/ring3/memory/paging
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/memory/paging/paging.c -o build/ring3/memory/paging/paging.o
+mkdir -p build/ring3/memory/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/memory/pmm/pmm.c -o build/ring3/memory/pmm/pmm.o
+mkdir -p build/ring3/tests/pmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/pmm/pmm_test.c -o build/ring3/tests/pmm/pmm_test.o
+mkdir -p build/ring3/memory/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/memory/vmm/vmm.c -o build/ring3/memory/vmm/vmm.o
+mkdir -p build/ring3/memory/user
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/memory/user/user_memory.c -o build/ring3/memory/user/user_memory.o
+mkdir -p build/ring3/tests/vmm
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/vmm/vmm_test.c -o build/ring3/tests/vmm/vmm_test.o
+mkdir -p build/ring3/memory/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/memory/heap/heap.c -o build/ring3/memory/heap/heap.o
+mkdir -p build/ring3/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/heap/heap_test.c -o build/ring3/tests/heap/heap_test.o
+mkdir -p build/ring3/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/heap/heap_alloc_test.c -o build/ring3/tests/heap/heap_alloc_test.o
+mkdir -p build/ring3/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/heap/heap_free_test.c -o build/ring3/tests/heap/heap_free_test.o
+mkdir -p build/ring3/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/heap/heap_size_test.c -o build/ring3/tests/heap/heap_size_test.o
+mkdir -p build/ring3/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/heap/heap_grow_test.c -o build/ring3/tests/heap/heap_grow_test.o
+mkdir -p build/ring3/tests/heap
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/heap/heap_stress_test.c -o build/ring3/tests/heap/heap_stress_test.o
+mkdir -p build/ring3/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/memory/virtual/vmalloc.c -o build/ring3/memory/virtual/vmalloc.o
+mkdir -p build/ring3/memory/virtual
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/memory/virtual/vbrk.c -o build/ring3/memory/virtual/vbrk.o
+mkdir -p build/ring3/tests/common
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/common/privilege_probe.c -o build/ring3/tests/common/privilege_probe.o
+mkdir -p build/ring3/tests/ring3
+gcc -Isrc -m32 -march=i386 -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -nodefaultlibs -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -MMD -MP  -ffunction-sections -fdata-sections -DRING3_TEST -c src/tests/ring3/ring3_test.c -o build/ring3/tests/ring3/ring3_test.o
+mkdir -p build/ring3/tests/ring3
+nasm -f elf32 src/tests/ring3/ring3_entry.asm -o build/ring3/tests/ring3/ring3_entry.o
+mkdir -p build/ring3/tests/ring3
+nasm -f elf32 src/tests/ring3/ring3_user.asm -o build/ring3/tests/ring3/ring3_user.o
+ld --gc-sections -m elf_i386 -T linker.ld -o build/ring3/kernel.elf build/ring3/arch/i386/interrupts/entry.o build/ring3/arch/i386/boot.o build/ring3/arch/i386/interrupts/idt.o build/ring3/kernel/panic/panic.o build/ring3/kernel/demo.o build/ring3/kernel/kernel.o build/ring3/drivers/vga/vga.o build/ring3/arch/i386/gdt.o build/ring3/arch/i386/stack.o build/ring3/memory/paging/paging.o build/ring3/memory/pmm/pmm.o build/ring3/tests/pmm/pmm_test.o build/ring3/memory/vmm/vmm.o build/ring3/memory/user/user_memory.o build/ring3/tests/vmm/vmm_test.o build/ring3/memory/heap/heap.o build/ring3/tests/heap/heap_test.o build/ring3/tests/heap/heap_alloc_test.o build/ring3/tests/heap/heap_free_test.o build/ring3/tests/heap/heap_size_test.o build/ring3/tests/heap/heap_grow_test.o build/ring3/tests/heap/heap_stress_test.o build/ring3/memory/virtual/vmalloc.o build/ring3/memory/virtual/vbrk.o build/ring3/tests/common/privilege_probe.o build/ring3/tests/ring3/ring3_test.o build/ring3/tests/ring3/ring3_entry.o build/ring3/tests/ring3/ring3_user.o
+test "$(wc -c < build/ring3/kernel.elf)" -lt 10000000
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+make build/ring3/00.iso build/ring3/06.iso build/ring3/07.iso build/ring3/08.iso build/ring3/09.iso build/ring3/10.iso build/ring3/11.iso build/ring3/12.iso build/ring3/13.iso build/ring3/14.iso build/ring3/15.iso build/ring3/17.iso build/ring3/18.iso build/ring3/19.iso build/ring3/20.iso
+make[1]: Entering directory '/home/kahoumou/KFS/KFS3'
+mkdir -p build/ring3/iso-00/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-00/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=00|' boot/grub/grub.cfg > build/ring3/iso-00/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/00.iso build/ring3/iso-00
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/00.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.dm0CaN'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-00'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/00.iso' completed successfully.
+
+test "$(wc -c < build/ring3/00.iso)" -lt 10000000
+mkdir -p build/ring3/iso-06/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-06/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=06|' boot/grub/grub.cfg > build/ring3/iso-06/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/06.iso build/ring3/iso-06
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/06.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.0jGSqW'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-06'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/06.iso' completed successfully.
+
+test "$(wc -c < build/ring3/06.iso)" -lt 10000000
+mkdir -p build/ring3/iso-07/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-07/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=07|' boot/grub/grub.cfg > build/ring3/iso-07/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/07.iso build/ring3/iso-07
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/07.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.XoyMxe'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-07'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/07.iso' completed successfully.
+
+test "$(wc -c < build/ring3/07.iso)" -lt 10000000
+mkdir -p build/ring3/iso-08/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-08/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=08|' boot/grub/grub.cfg > build/ring3/iso-08/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/08.iso build/ring3/iso-08
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/08.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.DmLJjH'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-08'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/08.iso' completed successfully.
+
+test "$(wc -c < build/ring3/08.iso)" -lt 10000000
+mkdir -p build/ring3/iso-09/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-09/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=09|' boot/grub/grub.cfg > build/ring3/iso-09/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/09.iso build/ring3/iso-09
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/09.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.51ZXXm'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-09'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/09.iso' completed successfully.
+
+test "$(wc -c < build/ring3/09.iso)" -lt 10000000
+mkdir -p build/ring3/iso-10/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-10/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=10|' boot/grub/grub.cfg > build/ring3/iso-10/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/10.iso build/ring3/iso-10
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/10.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.vDk3Fg'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-10'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/10.iso' completed successfully.
+
+test "$(wc -c < build/ring3/10.iso)" -lt 10000000
+mkdir -p build/ring3/iso-11/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-11/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=11|' boot/grub/grub.cfg > build/ring3/iso-11/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/11.iso build/ring3/iso-11
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/11.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.ZRMRiU'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-11'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/11.iso' completed successfully.
+
+test "$(wc -c < build/ring3/11.iso)" -lt 10000000
+mkdir -p build/ring3/iso-12/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-12/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=12|' boot/grub/grub.cfg > build/ring3/iso-12/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/12.iso build/ring3/iso-12
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/12.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.9803KI'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-12'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/12.iso' completed successfully.
+
+test "$(wc -c < build/ring3/12.iso)" -lt 10000000
+mkdir -p build/ring3/iso-13/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-13/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=13|' boot/grub/grub.cfg > build/ring3/iso-13/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/13.iso build/ring3/iso-13
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/13.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.jF24f6'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-13'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+xorriso : UPDATE : Thank you for being patient. Working since 0 seconds.
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/13.iso' completed successfully.
+
+test "$(wc -c < build/ring3/13.iso)" -lt 10000000
+mkdir -p build/ring3/iso-14/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-14/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=14|' boot/grub/grub.cfg > build/ring3/iso-14/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/14.iso build/ring3/iso-14
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/14.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.4EcAM0'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-14'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/14.iso' completed successfully.
+
+test "$(wc -c < build/ring3/14.iso)" -lt 10000000
+mkdir -p build/ring3/iso-15/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-15/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=15|' boot/grub/grub.cfg > build/ring3/iso-15/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/15.iso build/ring3/iso-15
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/15.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.FLNfmT'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-15'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/15.iso' completed successfully.
+
+test "$(wc -c < build/ring3/15.iso)" -lt 10000000
+mkdir -p build/ring3/iso-17/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-17/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=17|' boot/grub/grub.cfg > build/ring3/iso-17/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/17.iso build/ring3/iso-17
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/17.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.nzG2za'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-17'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/17.iso' completed successfully.
+
+test "$(wc -c < build/ring3/17.iso)" -lt 10000000
+mkdir -p build/ring3/iso-18/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-18/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=18|' boot/grub/grub.cfg > build/ring3/iso-18/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/18.iso build/ring3/iso-18
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/18.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.BMFgsC'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-18'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/18.iso' completed successfully.
+
+test "$(wc -c < build/ring3/18.iso)" -lt 10000000
+mkdir -p build/ring3/iso-19/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-19/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=19|' boot/grub/grub.cfg > build/ring3/iso-19/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/19.iso build/ring3/iso-19
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/19.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.eWDAel'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-19'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/19.iso' completed successfully.
+
+test "$(wc -c < build/ring3/19.iso)" -lt 10000000
+mkdir -p build/ring3/iso-20/boot/grub
+cp build/ring3/kernel.elf build/ring3/iso-20/boot/kernel.elf
+sed 's|multiboot /boot/kernel.elf|& ring3=20|' boot/grub/grub.cfg > build/ring3/iso-20/boot/grub/grub.cfg
+grub-mkrescue -o build/ring3/20.iso build/ring3/iso-20
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:build/ring3/20.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data,  344g free
+Added to ISO image: directory '/'='/tmp/grub.c5bbw1'
+xorriso : UPDATE :     296 files added in 1 seconds
+Added to ISO image: directory '/'='/home/kahoumou/KFS/KFS3/build/ring3/iso-20'
+xorriso : UPDATE :     300 files added in 1 seconds
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 2600 sectors
+Written to medium : 2600 sectors at LBA 0
+Writing to 'stdio:build/ring3/20.iso' completed successfully.
+
+test "$(wc -c < build/ring3/20.iso)" -lt 10000000
+make[1]: Leaving directory '/home/kahoumou/KFS/KFS3'
+PYTHONDONTWRITEBYTECODE=1 python3 tests/check_ring3.py build/ring3
+RING3 T01–T05 — QEMU 3M
+QEMU exit=33
+PARTIAL ROLLBACK PASS
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T01 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800007 cs=00000023 flags=00000046 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T01 PASS
+T02 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800027 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T02 PASS
+T03 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800051 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T03 PASS
+T04 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800067 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T04 PASS
+T05 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800088 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T05 PASS
+CLEANUP PASS
+RING3 T06 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T06 START
+TRAP vector=0000000e error=00000007 cr2=00802000 eip=008000a0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T06 EXPECTED EXCEPTION
+RING3 T07 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T07 START
+TRAP vector=0000000e error=00000005 cr2=00400000 eip=008000c0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T07 EXPECTED EXCEPTION
+RING3 T08 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T08 START
+TRAP vector=0000000e error=00000007 cr2=00400000 eip=008000e0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T08 EXPECTED EXCEPTION
+RING3 T09 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T09 START
+TRAP vector=0000000e error=00000004 cr2=00805000 eip=00800100 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T09 EXPECTED EXCEPTION
+RING3 T10 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T10 START
+TRAP vector=0000000e error=00000006 cr2=00805000 eip=00800120 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T10 EXPECTED EXCEPTION
+RING3 T11 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T11 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=008001e7 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T11 PRIME AND RELEASE PASS
+TRAP vector=0000000e error=00000004 cr2=00805000 eip=00800140 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T11 EXPECTED EXCEPTION
+RING3 T12 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T12 START
+TRAP vector=0000000e error=00000006 cr2=00803ffc eip=00800160 cs=00000023 flags=00000002 esp=00804000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T12 EXPECTED EXCEPTION
+RING3 T13 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T13 START
+TRAP vector=0000000e error=00000007 cr2=00800000 eip=00800180 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T13 EXPECTED EXCEPTION
+RING3 T14 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T14 START
+TRAP vector=0000000d error=00000000 cr2=00000000 eip=008001a0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T14 EXPECTED EXCEPTION
+RING3 T15 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T15 START
+TRAP vector=0000000d error=00000000 cr2=00000000 eip=008001c0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T15 EXPECTED EXCEPTION
+RING3 T17 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T17 START
+TRAP vector=0000000d error=00000072 cr2=00000000 eip=00800200 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T17 EXPECTED EXCEPTION
+RING3 T18 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T18 START
+TRAP vector=0000000d error=0000006a cr2=00000000 eip=00800220 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T18 EXPECTED EXCEPTION
+RING3 T19 — QEMU 3M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T19 START
+UMM FATAL: invalid owned mapping
+RING3 T20 — QEMU 3M
+QEMU exit=35
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T20 START
+TRAP vector=00000006 error=00000000 cr2=00000000 eip=0010678d cs=00000008 flags=00000046 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0010df5c ds=00000010 es=00000010 fs=00000010 gs=00000010
+UNEXPECTED RING0 EXCEPTION
+RING3 T01–T05 — QEMU 10M
+QEMU exit=33
+PARTIAL ROLLBACK PASS
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T01 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800007 cs=00000023 flags=00000046 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T01 PASS
+T02 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800027 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T02 PASS
+T03 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800051 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T03 PASS
+T04 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800067 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T04 PASS
+T05 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=00800088 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T05 PASS
+CLEANUP PASS
+RING3 T06 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T06 START
+TRAP vector=0000000e error=00000007 cr2=00802000 eip=008000a0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T06 EXPECTED EXCEPTION
+RING3 T07 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T07 START
+TRAP vector=0000000e error=00000005 cr2=00400000 eip=008000c0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T07 EXPECTED EXCEPTION
+RING3 T08 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T08 START
+TRAP vector=0000000e error=00000007 cr2=00400000 eip=008000e0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T08 EXPECTED EXCEPTION
+RING3 T09 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T09 START
+TRAP vector=0000000e error=00000004 cr2=00805000 eip=00800100 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T09 EXPECTED EXCEPTION
+RING3 T10 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T10 START
+TRAP vector=0000000e error=00000006 cr2=00805000 eip=00800120 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T10 EXPECTED EXCEPTION
+RING3 T11 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T11 START
+TRAP vector=00000030 error=00000000 cr2=00000000 eip=008001e7 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+T11 PRIME AND RELEASE PASS
+TRAP vector=0000000e error=00000004 cr2=00805000 eip=00800140 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T11 EXPECTED EXCEPTION
+RING3 T12 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T12 START
+TRAP vector=0000000e error=00000006 cr2=00803ffc eip=00800160 cs=00000023 flags=00000002 esp=00804000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T12 EXPECTED EXCEPTION
+RING3 T13 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T13 START
+TRAP vector=0000000e error=00000007 cr2=00800000 eip=00800180 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T13 EXPECTED EXCEPTION
+RING3 T14 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T14 START
+TRAP vector=0000000d error=00000000 cr2=00000000 eip=008001a0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T14 EXPECTED EXCEPTION
+RING3 T15 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T15 START
+TRAP vector=0000000d error=00000000 cr2=00000000 eip=008001c0 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T15 EXPECTED EXCEPTION
+RING3 T17 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T17 START
+TRAP vector=0000000d error=00000072 cr2=00000000 eip=00800200 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T17 EXPECTED EXCEPTION
+RING3 T18 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T18 START
+TRAP vector=0000000d error=0000006a cr2=00000000 eip=00800220 cs=00000023 flags=00000002 esp=00805000 ss=00000033 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0011b744 ds=0000002b es=0000002b fs=0000002b gs=0000002b
+CLEANUP PASS
+T18 EXPECTED EXCEPTION
+RING3 T19 — QEMU 10M
+QEMU exit=37
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T19 START
+UMM FATAL: invalid owned mapping
+RING3 T20 — QEMU 10M
+QEMU exit=35
+TSS tr=00000038 base=0011a720 esp0=0011b790 ss0=00000018
+T20 START
+TRAP vector=00000006 error=00000000 cr2=00000000 eip=0010678d cs=00000008 flags=00000046 cr0=80010011 cr3=0010f000 kcs=00000008 kss=00000018 frame=0010df5c ds=00000010 es=00000010 fs=00000010 gs=00000010
+UNEXPECTED RING0 EXCEPTION

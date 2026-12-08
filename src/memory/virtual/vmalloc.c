@@ -1,3 +1,4 @@
+#include "kernel/panic/panic.h"
 #include "vmalloc.h"
 #include "memory/paging/paging.h"
 #include "memory/pmm/pmm.h"
@@ -20,8 +21,7 @@ static void vmalloc_halt(const char *message) __attribute__((noreturn));
 static void vmalloc_halt(const char *message)
 {
     vga_put_text_color(message, 0u, VGA_LIGHT_RED);
-    for (;;)
-        __asm__ volatile ("cli; hlt" ::: "memory");
+    kernel_panic(message);
 }
 
 static uint32_t page_address(uint32_t index)
@@ -54,9 +54,10 @@ static void release_page(uint32_t index)
 {
     if (vmm_unmap_page(page_address(index)) != 0)
         vmalloc_halt("VMALLOC: unmap failed");
-    if (frame_free(pages[index].phys) != 0)
-        vmalloc_halt("VMALLOC: frame release failed");
+    uint32_t phys = pages[index].phys;
     pages[index].phys = 0u;
+    if (frame_free(phys) != 0)
+        vmalloc_halt("VMALLOC: frame release failed");
 }
 
 void *vmalloc(size_t size)
@@ -121,7 +122,11 @@ int vfree(void *ptr)
         return -1;
 
     start = ((uintptr_t)ptr - VMALLOC_START) / PAGE_SIZE;
+    if (size > (VMALLOC_PAGE_COUNT - start) * PAGE_SIZE)
+        vmalloc_halt("VMALLOC: invalid size");
     end = start + pages_for_size(size);
+    if (end < VMALLOC_PAGE_COUNT && pages[end].phys && !pages[end].size)
+        vmalloc_halt("VMALLOC: truncated allocation");
 
     /* Verifier toute la plage avant de modifier les mappings. */
     for (uint32_t i = start; i < end; ++i)
@@ -129,7 +134,8 @@ int vfree(void *ptr)
         uint32_t phys;
 
         if (vmm_get_physical(page_address(i), &phys) != 0 ||
-            phys != pages[i].phys || !frame_is_allocated(phys))
+            phys != pages[i].phys || !frame_is_allocated(phys) ||
+            (i != start && pages[i].size))
             vmalloc_halt("VMALLOC: inconsistent allocation");
     }
 
@@ -137,5 +143,13 @@ int vfree(void *ptr)
         release_page(i);
 
     pages[start].size = 0u;
+    return 0;
+}
+
+int vmalloc_owns_frame(uint32_t phys)
+{
+    for (unsigned i = 0u; i < VMALLOC_PAGE_COUNT; ++i)
+        if (phys != 0u && pages[i].phys == phys)
+            return 1;
     return 0;
 }

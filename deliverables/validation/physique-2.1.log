@@ -1,0 +1,24 @@
+3M exit 33
+kmalloc VA=00600010
+first heap frame=0011f000
+held separate frame=00120000
+second heap frame=00121000
+ksize=00001388
+free before=000001c0
+free after kfree=000001be
+old break=00601000
+kbrk returned=00602000
+free restored=000001c0
+PHYSICAL SEMANTICS PASS
+10M exit 33
+kmalloc VA=00600010
+first heap frame=0011f000
+held separate frame=00120000
+second heap frame=00121000
+ksize=00001388
+free before=000008c0
+free after kfree=000008be
+old break=00601000
+kbrk returned=00602000
+free restored=000008c0
+PHYSICAL SEMANTICS PASS

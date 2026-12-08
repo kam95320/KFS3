@@ -1,0 +1,17 @@
+0x0000fff0 in ?? ()
+Hardware assisted breakpoint 1 at 0x1012ba
+
+Breakpoint 1, 0x001012ba in exception_panic ()
+cs             0x8                 8
+ss             0x18                24
+eip            0x1012ba            0x1012ba <exception_panic>
+esp            0x10cf4c            0x10cf4c
+eflags         0x12                [ IOPL=0 AF ]
+cr0            0x80010011          [ PG WP ET PE ]
+cr2            0x800000            8388608
+cr3            0x10e000            [ PDBR=270 PCID=0 ]
+0x10cf6c:	0x00001000	0x00000000	0x0010cfb8	0x0010cf8c
+0x10cf7c:	0x00009500	0x00000017	0x0000001c	0x00800000
+0x10cf8c:	0x00000010	0x00000010	0x00000010	0x00000010
+0x10cf9c:	0x0000000e	0x00000000	0x00106339	0x00000008
+0x10cfac:	0x00000002
